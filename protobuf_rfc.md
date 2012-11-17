@@ -184,7 +184,7 @@ message Term {
     optional double    r_num  = 3;
     optional string    r_str  = 4;
 
-    repeated Term args         = 7;
+    repeated Term args = 7;
     message AssocPair {
         required string key = 1;
         required Term val   = 2;
