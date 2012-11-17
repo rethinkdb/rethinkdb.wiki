@@ -1,0 +1,194 @@
+```c
+// Process: First send the magic number 0xaf61ba35, then send `Query`                                                                                                                                                                                                           
+// protobufs and wait for `Response` protobufs with the same token.                                                                                                                                                                                                             
+
+// A query consists of a [Term] to evalueate and a unique-per-connection                                                                                                                                                                                                        
+// [token].  You will later get a response with the same [token].                                                                                                                                                                                                               
+message Query {
+    required Term query = 1;
+    required int64 token = 2;
+};
+
+// You get back a response with the same [token] as your query.                                                                                                                                                                                                                 
+message Response {
+    enum ResponseType {
+        // These response types indicate success.                                                                                                                                                                                                                               
+        SUCCESS_EMPTY   = 1; // Query succeeded but returned nothing (e.g. meta queries).                                                                                                                                                                                       
+        SUCCESS_JSON    = 2; // Query returned a single JSON Object.                                                                                                                                                                                                            
+        SUCCESS_STREAM  = 3; // Query returned a stream of JSON objects.                                                                                                                                                                                                        
+        SUCCESS_PARTIAL = 4; // Query returned a partial stream of JSON objects.                                                                                                                                                                                                
+                      	     // If you send a query with the term [CONTINUE] and                                                                                                                                                                                                
+                             // the same token as this response, you will get                                                                                                                                                                                                   
+                      	     // more of the stream.  Keep sending [CONTINUE]                                                                                                                                                                                                    
+                             // until you get back [SUCCESS_STREAM].                                                                                                                                                                                                            
+
+        // These response types indicate failure.                                                                                                                                                                                                                               
+        CLIENT_ERROR  = 16; // Means the client is misbehaving, not the user.                                                                                                                                                                                                   
+        TYPE_ERROR    = 17; // Means the query failed during type checking.                                                                                                                                                                                                     
+        RUNTIME_ERROR = 18; // Means the query failed at runtime.                                                                                                                                                                                                               
+    };
+    required ResponseType type = 1;
+    required int64 token = 2;
+    repeated string response = 3; // Contains 1 JSON Object on [SUCCESS_JSON], n                                                                                                                                                                                                
+                                  // JSON Objects on [SUCCESS_PARTIAL] or                                                                                                                                                                                                       
+                                  // [SUCCESS_STREAM], or 1 error message.                                                                                                                                                                                                      
+
+    message Frame { // A fram of the backtrace.                                                                                                                                                                                                                                 
+        enum FrameType {
+            POS = 1; // Error occured in a positional argument.                                                                                                                                                                                                                 
+            OPT = 2; // Error occured in an optional argument.                                                                                                                                                                                                                  
+	};
+        required FrameType type = 1;
+        optional int64 pos = 2;  // The position of the positional argument.                                                                                                                                                                                                    
+        optional string opt = 3; // The name of the optional argument.                                                                                                                                                                                                          
+    };
+    repeated Frame backtrace = 4; // Contains n [Frame]s when you get back an error.                                                                                                                                                                                            
+};
+
+
+// A term is either a builtin type (NULL, BOOL, NUMBER, STRING), or an operator.                                                                                                                                                                                                
+// If you have a builtin type, its data is stored in the optional member with                                                                                                                                                                                                   
+// the corresponding name.  If you have an operator, its positional arguments                                                                                                                                                                                                   
+// are stored in [args] and its optional arguments are stored in [optargs].  For                                                                                                                                                                                                
+// example, the following query:                                                                                                                                                                                                                                                
+// ```ruby                                                                                                                                                                                                                                                                      
+// r.table('tbl', {:use_outdated => true}).insert([{:id => 0}, {:id => 1}])                                                                                                                                                                                                     
+// ```                                                                                                                                                                                                                                                                          
+// would turn into:                                                                                                                                                                                                                                                             
+// (Term (type INSERT)                                                                                                                                                                                                                                                          
+//   (args ((Term (type TABLE)                                                                                                                                                                                                                                                  
+//            (args ((Term (type R_STR) (r_str "tbl"))))                                                                                                                                                                                                                        
+//            (optargs (("use_outdated" (Term (type R_BOOL) (r_bool true))))))                                                                                                                                                                                                  
+//          (Term (type R_ARRAY)                                                                                                                                                                                                                                                
+//            (args ((Term (type R_OBJECT) (optargs (("id" 0))))                                                                                                                                                                                                                
+//                   (Term (type R_OBJECT) (optargs (("id" 1))))))))))                                                                                                                                                                                                          
+message Term {
+    enum TermType {
+        // Builtin JSON types.  We use the `R_` prefix to avoid name conflicts.                                                                                                                                                                                                 
+        R_NULL = 1;
+        R_BOOL = 2;
+        R_NUM  = 3;
+        R_STR  = 4;
+
+        // Compound JSON types.                                                                                                                                                                                                                                                 
+        R_ARRAY  = 5; // Entries are stored in [args] below.                                                                                                                                                                                                                    
+        R_OBJECT = 6; // Entries are stored in [optargs] below.                                                                                                                                                                                                                 
+
+        // Other Compound types                                                                                                                                                                                                                                                 
+        VAR          = 10; // STR -> Variable                                                                                                                                                                                                                                   
+        JSON         = 11; // STR -> JSON                                                                                                                                                                                                                                       
+        JAVASCRIPT   = 12; // STR -> Javascript Function                                                                                                                                                                                                                        
+        ERROR        = 13; // STR -> Error                                                                                                                                                                                                                                      
+        IMPLICIT_VAR = 14; // -> Variable                                                                                                                                                                                                                                       
+
+        // Data Operators                                                                                                                                                                                                                                                       
+        DB         = 15; // STR -> DB                                                                                                                                                                                                                                           
+        TABLE      = 16; // STR, DB -> Table                                                                                                                                                                                                                                    
+                         // Optargs: use_outdated (BOOL)                                                                                                                                                                                                                        
+        GET_BY_KEY = 17; // Table, STR -> JSON                                                                                                                                                                                                                                  
+                         // Optargs: attribute (STR)                                                                                                                                                                                                                            
+
+        // Simple JSON Ops                                                                                                                                                                                                                                                      
+        EQ  = 18; // JSON... -> BOOL                                                                                                                                                                                                                                            
+        NE  = 19; // JSON... -> BOOL                                                                                                                                                                                                                                            
+        LT  = 20; // JSON... -> BOOL                                                                                                                                                                                                                                            
+        LE  = 21; // JSON... -> BOOL                                                                                                                                                                                                                                            
+        GT  = 22; // JSON... -> BOOL                                                                                                                                                                                                                                            
+        GE  = 23; // JSON... -> BOOL                                                                                                                                                                                                                                            
+        NOT = 24; // BOOL -> BOOL                                                                                                                                                                                                                                               
+        ADD = 25; // ARRAY... -> ARRAY                                                                                                                                                                                                                                          
+                  // NUM... -> NUM                                                                                                                                                                                                                                              
+        SUB = 26; // NUM... -> NUM                                                                                                                                                                                                                                              
+        MUL = 27; // NUM... -> NUM                                                                                                                                                                                                                                              
+        DIV = 28; // NUM... -> NUM                                                                                                                                                                                                                                              
+        MOD = 29; // NUM, NUM -> NUM                                                                                                                                                                                                                                            
+
+        // JSON Array Ops                                                                                                                                                                                                                                                       
+        ARRAYAPPEND = 30; // ARRAY, JSON -> JSON                                                                                                                                                                                                                                
+        SLICE       = 31; // Sequence -> Sequence                                                                                                                                                                                                                               
+                          // Optargs: left_extent (NUM), right_extent (NUM)                                                                                                                                                                                                     
+
+        // JSON Object Ops                                                                                                                                                                                                                                                      
+        GETATTR  = 32; // OBJECT, STR -> JSON                                                                                                                                                                                                                                   
+        CONTAINS = 33; // OBJECT, STR -> BOOL                                                                                                                                                                                                                                   
+        PICK     = 34; // OBJECT, STR... -> OBJECT                                                                                                                                                                                                                              
+        UNPICK   = 35; // OBJECT, STR... -> OBJECT                                                                                                                                                                                                                              
+        MERGE    = 36; // OBJECT, OBJECT -> OBJECT                                                                                                                                                                                                                              
+
+        // Sequence Ops                                                                                                                                                                                                                                                         
+        PLUCK              = 37; // Sequence, STR... -> Sequence                                                                                                                                                                                                                
+        WITHOUT            = 38; // Sequence, STR... -> Sequence                                                                                                                                                                                                                
+        BETWEEN            = 39; // Sequence -> Sequence                                                                                                                                                                                                                        
+                                 // Optargs: left_bound (JSON), right_bound (JSON)                                                                                                                                                                                              
+        REDUCE             = 40; // Sequence, JSON, LAMBDA (arity 2) -> JSON                                                                                                                                                                                                    
+        MAP                = 41; // Sequence, LAMBDA (arity 1) -> Sequence                                                                                                                                                                                                      
+        FILTER             = 42; // Sequence, LAMBDA (arity 1) -> Sequence                                                                                                                                                                                                      
+        CONCATMAP          = 43; // Sequence, LAMBDA (arity 1) -> Sequence                                                                                                                                                                                                      
+        ORDERBY            = 44; // Sequence, ARRAY -> Sequence                                                                                                                                                                                                                 
+        DISTINCT           = 45; // Sequence -> Sequence                                                                                                                                                                                                                        
+        COUNT              = 46; // Sequence -> NUM                                                                                                                                                                                                                             
+        UNION              = 47; // Sequence... -> Sequence                                                                                                                                                                                                                     
+        NTH                = 48; // Sequence, NUM -> JSON                                                                                                                                                                                                                       
+        GROUPED_MAP_REDUCE = 49; // LAMBDA (arity 1), LAMBDA (arity 1), LAMBDA (arity 2)                                                                                                                                                                                        
+                                 // -> OBJECT                                                                                                                                                                                                                                   
+        INNER_JOIN         = 50; // Sequence, Sequence, LAMBDA (arity 2) -> Sequence                                                                                                                                                                                            
+        OUTER_JOIN         = 51; // Sequence, Sequence, LAMBDA (arity 2) -> Sequence                                                                                                                                                                                            
+        EQ_JOIN            = 52; // Sequence, Sequence -> Sequence                                                                                                                                                                                                              
+                                 // Optargs: left_attr (STR), right_attr (STR)                                                                                                                                                                                                  
+
+        // Conversion Ops                                                                                                                                                                                                                                                       
+        STREAM_TO_ARRAY = 53; // Stream -> ARRAY                                                                                                                                                                                                                                
+        ARRAY_TO_STREAM = 54; // ARRAY -> Stream                                                                                                                                                                                                                                
+
+        // Write Ops (the OBJECTs contain data about number of errors etc.)                                                                                                                                                                                                     
+        UPDATE  = 55; // Selection, LAMBDA (arity 1) -> OBJECT                                                                                                                                                                                                                  
+        DELETE  = 56; // Selection -> OBJECT                                                                                                                                                                                                                                    
+        MUTATE  = 57; // Selection, LAMBDA (arity 1) -> OBJECT                                                                                                                                                                                                                  
+        INSERT  = 58; // Table, Sequence -> OBJECT                                                                                                                                                                                                                              
+                      // Optargs: upsert (BOOL)                                                                                                                                                                                                                                 
+        FOREACH = 59; // Sequence, LAMBDA (arity 1) -> OBJECT                                                                                                                                                                                                                   
+                      //           ^^^^^^ should return an array of write operations                                                                                                                                                                                            
+
+        // Meta Ops                                                                                                                                                                                                                                                             
+        DB_CREATE    = 60; // STR ->                                                                                                                                                                                                                                            
+        DB_DROP      = 61; // STR ->                                                                                                                                                                                                                                            
+        DB_LIST      = 62; // STR -> ARRAY                                                                                                                                                                                                                                      
+        TABLE_CREATE = 63; // DB, STR ->                                                                                                                                                                                                                                        
+                           // Optargs: datacenter (STR), primary_key (STR),                                                                                                                                                                                                     
+                           //          cache_size (NUM)                                                                                                                                                                                                                         
+        TABLE_DROP   = 64; // DB, STR ->                                                                                                                                                                                                                                        
+        TABLE_LIST   = 65; // DB -> ARRAY                                                                                                                                                                                                                                       
+
+        // Control Operators                                                                                                                                                                                                                                                    
+        LET    = 66; // OBJECT, Term -> Term                                                                                                                                                                                                                                    
+                     // ^^^^^^ Variable bindings                                                                                                                                                                                                                                
+        BRANCH = 67; // BOOL, Term, Term -> Term                                                                                                                                                                                                                                
+        ANY    = 68; // BOOL... -> BOOL (short-circuits like [or])                                                                                                                                                                                                              
+        ALL    = 69; // BOOL... -> BOOL (short-circuits like [and])                                                                                                                                                                                                             
+
+////////////////////////////////////////////////////////////////////////////////                                                                                                                                                                                                
+////////// Special Terms                                                                                                                                                                                                                                                        
+////////////////////////////////////////////////////////////////////////////////                                                                                                                                                                                                
+        // LAMBDA should only be present in things like map or update.  We do                                                                                                                                                                                                   
+        // *not* have first-class functions (at least right now).                                                                                                                                                                                                               
+        LAMBDA = 70; // ARRAY, Term -> ARRAY -> Term                                                                                                                                                                                                                            
+
+        // Query Ops                                                                                                                                                                                                                                                            
+        CONTINUE = 71; // Send with the token of the query to continue.                                                                                                                                                                                                         
+        STOP     = 72; // Send with the token of the query to stop.                                                                                                                                                                                                             
+    };
+    required TermType type = 1;
+
+    // These are only used by the associated builtin JSON types.                                                                                                                                                                                                                
+    optional bool      r_bool   = 2;
+    optional double    r_num = 3;
+    optional string    r_str = 4;
+
+    repeated Term args         = 7;
+    message AssocPair {
+        required string key = 1;
+        required Term val   = 2;
+    };
+    repeated AssocPair optargs = 8;
+};
+```
