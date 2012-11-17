@@ -180,9 +180,9 @@ message Term {
     required TermType type = 1;
 
     // These are only used by the associated builtin JSON types.                                                                                                                                                                                                                
-    optional bool      r_bool   = 2;
-    optional double    r_num = 3;
-    optional string    r_str = 4;
+    optional bool      r_bool = 2;
+    optional double    r_num  = 3;
+    optional string    r_str  = 4;
 
     repeated Term args         = 7;
     message AssocPair {
