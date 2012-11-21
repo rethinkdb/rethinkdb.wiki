@@ -12,6 +12,13 @@
 // TODO: I'd add a litle more information here. Explain what tokens are
 // for, what terms are, and give one or two example terms.
 
+// TODO(maybe): you're free to dismiss this as feature creeping but this 
+// might be a nice time to add a noreply flag on the Query message that
+// way it would be possible to easily implement connection pools which
+// greatly increase performance. We wouldn't have to actually respect 
+// that flag yet it just might be nice to get it in the API now while we're 
+// changing it.
+
 message Query {
     required Term query = 1;
     required int64 token = 2;
