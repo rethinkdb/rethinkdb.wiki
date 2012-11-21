@@ -251,3 +251,24 @@ message Term {
 * We should be explicit about extensibility in the spec. We should explicitly reserve ids for third party extensions with an "extensions" declaration. We should also explicitly reserve ids for future internal extensions (such as a primitive integer or date datatype).
 
 And that's all I got for now. Cleaning up technical debt is fun!
+
+## Joe's Feedback
+
+* I made a comment above but I'll make it here too so it's tied to me:
+TODO(maybe): you're free to dismiss this as feature creeping but this 
+might be a nice time to add a noreply flag on the Query message that
+way it would be possible to easily implement connection pools which
+greatly increase performance. We wouldn't have to actually respect 
+that flag yet it just might be nice to get it in the API now while we're 
+changing it.
+
+* I think given that we're making this ready for public consumption now is
+probably the time to add some versioning information to the spec. To avoid
+cryptic error messages in clients.
+
+* I'm a little bit confused about which fields are present in a lambda.
+Could we have some examples? Why do we need the restriction that lambdas 
+only work inside map etc. wouldn't it be possible to have them work anywhere
+and maybe even allow us to get rid of let and have only lambda?
+People still can't make infinite loops I believe because they can't bind
+lambdas to variables.
