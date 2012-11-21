@@ -233,3 +233,13 @@ message Term {
     repeated AssocPair optargs = 8;
 };
 ```
+
+## Bill's Feedback
+The order token should be an sint64. Just in64 will use zig zag encoding and thus be less efficient when order tokens are only positive numbers (which they will be for smart implementations)
+I would also say that protubfs provides efficient serialialization across many languages, a wheel that we would have to reinvent if we used our own serialization format. It also prevents a whole class of errors that driver implementers would otherwise have to worry about by providing them with a compiler enforced spec for the wire protocol.
+I would also say (in "about our thought process") that we saw right now as the last best opportunity to introduce a big change like this. That we are committed as part of company culture to avoiding technical debt. That we couldn't let something like this stand despite the headache of changing the core of our protocol after public release.
+We should introduce the type hierarchy and type annotation system used in the spec at the top in a big comment. What these types mean is probably going to be the biggest source of confusion when people first see this.
+This is also probably the best chance we're going to get to change the behavior of meta queries. Having them return nothing is still confusing. We can then get rid of the success empty type. You should get JSON clearly explaining what happened on both success and failure. If the programmer wants to ignore what that JSON says then that's her prerogative.
+I kind of like how R_ARRAY is kind of like a function that bundles it's arguments into an array. Similarly with all the primitives. Thus everything is united in the simple framework of OP [args...] including construction of basic types. :)
+We should be explicit about extensibility in the spec. We should explicitly reserve ids for third party extensions with an "extensions" declaration. We should also explicitly reserve ids for future internal extensions (such as a primitive integer or date datatype).
+And that's all I got for now. Cleaning up technical debt is fun!
