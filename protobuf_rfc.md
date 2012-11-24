@@ -1,244 +1,401 @@
 ```c
-// Process: First send the magic number 0xaf61ba35, then send `Query`                                                                                                                                                                                                           
-// protobufs and wait for `Response` protobufs with the same token.
+////////////////////////////////////////////////////////////////////////////////
+//                            THE HIGH-LEVEL VIEW                             //
+////////////////////////////////////////////////////////////////////////////////
+// Process: First send the magic number 0xaf61ba35 over the wire, then send
+// [Query] protobufs and wait for [Response] protobufs with the same token.  You
+// can see an example exchange below in **EXAMPLE**.
 
-// TODO: add example flow here. Show a simple python/js/whatever query,
-// to, say, insert a document, and show example protobuf going out and
-// coming back.
+// A query consists of a [Term] to evaluate and a unique-per-connection
+// [token].
 
-// A query consists of a [Term] to evalueate and a unique-per-connection                                                                                                                                                                                                        
-// [token].  You will later get a response with the same [token].
+// Tokens are used for two things:
+// * Keeping track of which responses correspond to which queries.
+// * Batched queries.  Some queries return lots of results, so we send back
+//   batches of <1000, and you need to send a [CONTINUE] query with the same
+//   token to get more results from the original query.
+////////////////////////////////////////////////////////////////////////////////
 
-// TODO: I'd add a litle more information here. Explain what tokens are
-// for, what terms are, and give one or two example terms.
-
-// TODO(maybe): you're free to dismiss this as feature creeping but this 
-// might be a nice time to add a noreply flag on the Query message that
-// way it would be possible to easily implement connection pools which
-// greatly increase performance. We wouldn't have to actually respect 
-// that flag yet it just might be nice to get it in the API now while we're 
-// changing it.
-
+// You send a Query with a [Term] to evaluate and a unique-per-connection token.
 message Query {
+    // A [Term] is how we represent the operations we want a query to perform.
     required Term query = 1;
-    required int64 token = 2;
+    required uint64 token = 2;
 };
 
-// You get back a response with the same [token] as your query.                                                                                                                                                                                                                 
+// You get back a response with the same [token] as your query.
 message Response {
     enum ResponseType {
-        // These response types indicate success.                                                                                                                                                                                                                               
-        // TODO: you reference meta queries, but what are they? Also, we should rename
-        // them to something more natural -- AdminQuery or perhaps DDLQuery or something.
-        SUCCESS_EMPTY   = 1; // Query succeeded but returned nothing (e.g. meta queries).                                                                                                                                                                                       
-        SUCCESS_JSON    = 2; // Query returned a single JSON Object.                                                                                                                                                                                                            
-        SUCCESS_STREAM  = 3; // Query returned a stream of JSON objects.                                                                                                                                                                                                        
-        SUCCESS_PARTIAL = 4; // Query returned a partial stream of JSON objects.                                                                                                                                                                                                
-                      	     // If you send a query with the term [CONTINUE] and                                                                                                                                                                                                
-                             // the same token as this response, you will get                                                                                                                                                                                                   
-                      	     // more of the stream.  Keep sending [CONTINUE]                                                                                                                                                                                                    
-                             // until you get back [SUCCESS_STREAM].                                                                                                                                                                                                            
+        // These response types indicate success.
+        SUCCESS_ATOM     = 1; // Query returned a single RQL datatype.
+        SUCCESS_SEQUENCE = 2; // Query returned a sequence of RQL datatypes.
+        SUCCESS_PARTIAL  = 3; // Query returned a partial sequence of RQL
+                              // datatypes.  If you send a query with the [Term]
+                              // [CONTINUE] and the same token as this
+                              // response, you will get more of the sequence.
+                              // Keep sending [CONTINUE] until you get back
+                              // [SUCCESS_SEQUENCE].
 
-        // These response types indicate failure.             
-        // TODO: add more info. What does it mean for a client to misbehave, not
-        // the user, what are type checking and runtime errors.                                                                                                                                                                                                                  
-        CLIENT_ERROR  = 16; // Means the client is misbehaving, not the user.                                                                                                                                                                                                   
-        TYPE_ERROR    = 17; // Means the query failed during type checking.                                                                                                                                                                                                     
-        RUNTIME_ERROR = 18; // Means the query failed at runtime.                                                                                                                                                                                                               
+        // These response types indicate failure.
+        CLIENT_ERROR  = 16; // Means the client is buggy.  An example is if the
+                            // client sends a malformed protobuf, or tries to
+                            // send [CONTINUE] for an unknown token.
+        TYPE_ERROR    = 17; // Means the query failed during type checking.  An
+                            // example is if you try to call [pick] on a table;
+                            // [pick] only acts on objects, so that can never be
+                            // correct.
+        RUNTIME_ERROR = 18; // Means the query failed at runtime.  An example is
+                            // if you add together two values from a table, but
+                            // they turn out at runtime to be booleans rather
+                            // than numbers.
     };
     required ResponseType type = 1;
-    required int64 token = 2;     // TODO: say it's the same token you passed to [Query]
-    // TODO: what exactly is a json object? An ascii pretty printed json,
-    // or something else? Can it be parsed by any json library?
-    // TODO: don't say "on X", say "when response type ([type]) is X"
-    repeated string response = 3; // Contains 1 JSON Object on [SUCCESS_JSON], n                                                                                                                                                                                                
-                                  // JSON Objects on [SUCCESS_PARTIAL] or                                                                                                                                                                                                       
-                                  // [SUCCESS_STREAM], or 1 error message.                                                                                                                                                                                                      
+    required int64 token = 2;
 
-    // TODO: add more info explaining what a backtrace is and what it's for.
-    message Frame { // A fram of the backtrace.                                                                                                                                                                                                                                 
+    // [response] contains one or more highly restricted [Term]s.  The [Term] is
+    // some combination of the builtin and compound RQL types ([R_NULL], [R_BOOL],
+    // [R_NUM], [R_STR], [R_ARRAY], and [R_OBJECT]).  So you might get an array of
+    // objects where a particular attribute is a bool, but you would never get a
+    // [VAR] or [DB] term.
+
+    // [response] contains 1 RQL datatype if [type] is [SUCCESS_ATOM], or many
+    // RQL datatypes if [type] is [SUCCESS_SEQUENCE] or [SUCCESS_PARTIAL].  It
+    // contains 1 error message (of type [R_STR]) in all other cases.
+    repeated Term response = 3;
+
+    // If [type] is [CLIENT_ERROR], [TYPE_ERROR], or [RUNTIME_ERROR], then a
+    // backtrace will be provided.  The backtrace says where in the query the
+    // error occured.  Ideally this information will be presented to the user as
+    // a pretty-printed version of their query with the erroneous section
+    // underlined.  A backtrace is a series of 0 or more [Frame]s, each of which
+    // specifies either the index of a positional argument or the name of an
+    // optional argument.  (Those words will make more sense if you look at the
+    // [Term] message below.)
+    message Frame { // A frame of the backtrace.
         enum FrameType {
-            // TODO: what's the difference between the two?
-            POS = 1; // Error occured in a positional argument.                                                                                                                                                                                                                 
-            OPT = 2; // Error occured in an optional argument.                                                                                                                                                                                                                  
-	};
+            POS = 1; // Error occured in a positional argument.
+            OPT = 2; // Error occured in an optional argument.
+        };
         required FrameType type = 1;
-        // Again, need some details of how the whole shebang works
-        optional int64 pos = 2;  // The position of the positional argument.                                                                                                                                                                                                    
-        optional string opt = 3; // The name of the optional argument.                                                                                                                                                                                                          
+        optional uint64 pos = 2; // The index of the positional argument.
+        optional string opt = 3; // The name of the optional argument.
     };
-    // Also, an example backtrace would be nice here
-    repeated Frame backtrace = 4; // Contains n [Frame]s when you get back an error.                                                                                                                                                                                            
+    repeated Frame backtrace = 4; // Contains n [Frame]s when you get back an error.
 };
 
-// TODO: we get json as a string, but send values as special terms, explain why.
-// A term is either a builtin type (NULL, BOOL, NUMBER, STRING), or an operator.
 
-// TODO: I'm not sure what you mean here by 'corresponding name'. Add an "e.g."                                                                                                                                                                                     
-// If you have a builtin type, its data is stored in the optional member with                                                                                                                                                                                                   
-// the corresponding name.  If you have an operator, its positional arguments                                                                                                                                                                                                   
-// are stored in [args] and its optional arguments are stored in [optargs].  For                                                                                                                                                                                                
-// example, the following query:                                                                                                                                                                                                                                                
-// ```ruby                                                                                                                                                                                                                                                                      
-// r.table('tbl', {:use_outdated => true}).insert([{:id => 0}, {:id => 1}])                                                                                                                                                                                                     
-// ```                                                                                                                                                                                                                                                                          
-// would turn into:                                                                                                                                                                                                                                                             
-// (Term (type INSERT)                                                                                                                                                                                                                                                          
-//   (args ((Term (type TABLE)                                                                                                                                                                                                                                                  
-//            (args ((Term (type R_STR) (r_str "tbl"))))                                                                                                                                                                                                                        
-//            (optargs (("use_outdated" (Term (type R_BOOL) (r_bool true))))))                                                                                                                                                                                                  
-//          (Term (type R_ARRAY)                                                                                                                                                                                                                                                
-//            (args ((Term (type R_OBJECT) (optargs (("id" 0))))                                                                                                                                                                                                                
-//                   (Term (type R_OBJECT) (optargs (("id" 1))))))))))                                                                                                                                                                                                          
+// A term is either a builtin type (R_NULL, R_BOOL, R_NUMBER, R_STRING), or an
+// operator and its operands.  If you have a builtin type, its data is stored in
+// the optional member with the corresponding name (e.g. [r_bool] for the type
+// [R_BOOL].  If you have an operator, its positional arguments are stored in
+// [args] and its optional arguments are stored in [optargs].
+////////////////////////////////////////////////////////////////////////////////
+//                                  EXAMPLE                                   //
+////////////////////////////////////////////////////////////////////////////////
+//   ```ruby
+//   r.table('tbl', {:use_outdated => true}).insert([{:id => 0}, {:id => 1}])
+//   ```
+// would turn into:
+//   message Term {
+//     type = INSERT;
+//     args = [
+//       message Term {
+//         type = TABLE;
+//         args = [message Term { type = R_STR; r_str = "tbl"; }];
+//         optargs = [["use_outdated", message Term { type = R_BOOL; r_bool = true; }]];
+//       },
+//       message Term {
+//         type = R_ARRAY;
+//         args = [message Term { type = R_OBJECT; optargs = [["id", 0]]; },
+//                 message Term { type = R_OBJECT; optargs = [["id", 1]]; }];
+//       }
+//     ]
+//   }
+// And the server would reply thusly:
+//   Response {
+//     type = SUCCESS_ATOM;
+//     token = 1;
+//     response = [Term { type = R_OBJECT; optargs = [["inserted", 2]]; }];
+//   }
+// Or, if the table didn't exist:
+//   Response {
+//     type = RUNTIME_ERROR;
+//     token = 1;
+//     response = [Term { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
+//     backtrace = [Frame { type = POS; pos = 0; },
+//                  Frame { type = POS; pos = 0; }];
+//   }
+
+// A note about type signatures:
+// We use the following notation to denote types:
+//   arg1_type, arg2_type, argrest_type... -> result_type
+// So, for example, if we have a function `avg` that takes any number of
+// arguments and averages them, we might write:
+//   NUM... -> NUM
+// Or if we had a function that took one number modulo another:
+//   NUM, NUM -> NUM
+// Or a function that takes a table and a primary key of any RQL datatype, then
+// retrieves the entry with that primary key:
+//   Table, RQL -> OBJECT
 message Term {
     enum TermType {
-        // Builtin JSON types.  We use the `R_` prefix to avoid name conflicts.                                                                                                                                                                                                 
+        // The RQL types are, collectively, denoted as RQL.  For example the
+        // function [EQ] can compare any two RQL datatypes, so we would write
+        // its signature as `RQL, RQL -> RQL`.
+
+        // * Builtin RQL types.  We use the `R_` prefix to avoid name conflicts.
         R_NULL = 1;
         R_BOOL = 2;
-        R_NUM  = 3;
+        R_NUM  = 3; // Stored as a double on the server.
         R_STR  = 4;
+        // * Compound RQL types.
+        R_ARRAY  = 5; // Entries are stored in [args] below.
+        R_OBJECT = 6; // Entries are stored in [optargs] below.
 
-        // Compound JSON types.                                                                                                                                                                                                                                                 
-        R_ARRAY  = 5; // Entries are stored in [args] below.                                                                                                                                                                                                                    
-        R_OBJECT = 6; // Entries are stored in [optargs] below.                                                                                                                                                                                                                 
+        // * Other Compound types
+        // Takes a variable name and returns a reference to that variable.
+        // http://www.rethinkdb.com/api/#js:control_structures-letvar
+        VAR          = 10; // STR -> Variable
+        // Takes some javascript code and executes it.
+        // http://www.rethinkdb.com/api/#js:control_structures-js
+        JAVASCRIPT   = 12; // STR -> RQL
+        // Takes a string and throws an error with that message.
+        // http://www.rethinkdb.com/api/#js:control_structures-error
+        ERROR        = 13; // STR -> <throws an error>
+        // Takes nothing and returns a reference to the implicit variable.
+        // http://www.rethinkdb.com/api/#js:writing_data-update (second example, the `r`)
+        IMPLICIT_VAR = 14; // -> Variable
 
-        // Other Compound types
-        // TODO: this notation is confusing to all non-Haskell people.
-        // I'd add a little more info about what each of these things
-        // do, where the entries are stored (e.g. args vs optargs),
-        // and what they're for. E.g. what does ERROR do? VAR?
-        // IMPLICIT_VAR? JAVASCRIPT? Why have JSON instead of terms? etc.                                                                                                                                                                                                                                                 
-        VAR          = 10; // STR -> Variable                                                                                                                                                                                                                                   
-        JSON         = 11; // STR -> JSON                                                                                                                                                                                                                                       
-        JAVASCRIPT   = 12; // STR -> Javascript Function                                                                                                                                                                                                                        
-        ERROR        = 13; // STR -> Error                                                                                                                                                                                                                                      
-        IMPLICIT_VAR = 14; // -> Variable                                                                                                                                                                                                                                       
+        // * Data Operators
+        // Returns a reference to a database.
+        // http://www.rethinkdb.com/api/#js:selecting_data-db
+        DB         = 15; // STR -> DB
+        // Returns a reference to a table.
+        // http://www.rethinkdb.com/api/#js:selecting_data-table
+        TABLE      = 16; // STR, DB -> Table
+                         // Optargs: use_outdated (BOOL)
+        // Gets a single element from a table by its primary key.
+        // http://www.rethinkdb.com/api/#js:selecting_data-get
+        GET_BY_KEY = 17; // Table, STR -> RQL
+                         // Optargs: attribute (STR)
 
-        // Data Operators
-        // TODO: same here, explain what all of these are for
-        // what they do, have better arguments notation                                                                                                                                                                                                                                                       
-        DB         = 15; // STR -> DB                                                                                                                                                                                                                                           
-        TABLE      = 16; // STR, DB -> Table                                                                                                                                                                                                                                    
-                         // Optargs: use_outdated (BOOL)                                                                                                                                                                                                                        
-        GET_BY_KEY = 17; // Table, STR -> JSON                                                                                                                                                                                                                                  
-                         // Optargs: attribute (STR)                                                                                                                                                                                                                            
+        // Simple RQL Ops
+        // http://www.rethinkdb.com/api/#js:json_operators-eq
+        EQ  = 18; // RQL... -> BOOL
+        // http://www.rethinkdb.com/api/#js:json_operators-ne
+        NE  = 19; // RQL... -> BOOL
+        // http://www.rethinkdb.com/api/#js:json_operators-lt
+        LT  = 20; // RQL... -> BOOL
+        // http://www.rethinkdb.com/api/#js:json_operators-le
+        LE  = 21; // RQL... -> BOOL
+        // http://www.rethinkdb.com/api/#js:json_operators-gt
+        GT  = 22; // RQL... -> BOOL
+        // http://www.rethinkdb.com/api/#js:json_operators-ge
+        GE  = 23; // RQL... -> BOOL
+        // http://www.rethinkdb.com/api/#js:json_operators-not
+        NOT = 24; // BOOL -> BOOL
+        // ADD can either add two numbers or concatenate two arrays.
+        // http://www.rethinkdb.com/api/#js:json_operators-add
+        ADD = 25; // ARRAY... -> ARRAY
+                  // NUM... -> NUM
+        // http://www.rethinkdb.com/api/#js:json_operators-sub
+        SUB = 26; // NUM... -> NUM
+        // http://www.rethinkdb.com/api/#js:json_operators-mul
+        MUL = 27; // NUM... -> NUM
+        // http://www.rethinkdb.com/api/#js:json_operators-div
+        DIV = 28; // NUM... -> NUM
+        // http://www.rethinkdb.com/api/#js:json_operators-mod
+        MOD = 29; // NUM, NUM -> NUM
 
-        // Simple JSON Ops 
-        // TODO: same here -- what's JSON...? What happens if I pass
-        // only one argument? etc.                                                                                                                                                                                                                                                    
-        EQ  = 18; // JSON... -> BOOL                                                                                                                                                                                                                                            
-        NE  = 19; // JSON... -> BOOL                                                                                                                                                                                                                                            
-        LT  = 20; // JSON... -> BOOL                                                                                                                                                                                                                                            
-        LE  = 21; // JSON... -> BOOL                                                                                                                                                                                                                                            
-        GT  = 22; // JSON... -> BOOL                                                                                                                                                                                                                                            
-        GE  = 23; // JSON... -> BOOL                                                                                                                                                                                                                                            
-        NOT = 24; // BOOL -> BOOL                                                                                                                                                                                                                                               
-        ADD = 25; // ARRAY... -> ARRAY                                                                                                                                                                                                                                          
-                  // NUM... -> NUM                                                                                                                                                                                                                                              
-        SUB = 26; // NUM... -> NUM                                                                                                                                                                                                                                              
-        MUL = 27; // NUM... -> NUM                                                                                                                                                                                                                                              
-        DIV = 28; // NUM... -> NUM                                                                                                                                                                                                                                              
-        MOD = 29; // NUM, NUM -> NUM                                                                                                                                                                                                                                            
+        // RQL Array Ops
+        // Append a single element to the end of an array (like `snoc`).
+        // http://www.rethinkdb.com/api/#js:document_manipulation-append
+        APPEND = 30; // ARRAY, RQL -> ARRAY
+        // http://www.rethinkdb.com/api/#js:transformations-slice
+        SLICE  = 31; // Sequence -> Sequence
+                     // Optargs: left_extent (NUM), right_extent (NUM)
 
-        // JSON Array Ops                                                                                                                                                                                                                                                       
-        ARRAYAPPEND = 30; // ARRAY, JSON -> JSON                                                                                                                                                                                                                                
-        SLICE       = 31; // Sequence -> Sequence                                                                                                                                                                                                                               
-                          // Optargs: left_extent (NUM), right_extent (NUM)                                                                                                                                                                                                     
+        // RQL Object Ops
+        // Get a particular attribute out of an object.
+        // http://www.rethinkdb.com/api/#js:document_manipulation-getattr
+        GETATTR  = 32; // OBJECT, STR -> RQL
+        // Check whether an object contains a particular attribute.
+        // http://www.rethinkdb.com/api/#js:document_manipulation-contains
+        CONTAINS = 33; // OBJECT, STR -> BOOL
+        // Get a subset of an object by selecting some attributes to preserve.
+        // http://www.rethinkdb.com/api/#js:document_manipulation-pick
+        PICK     = 34; // OBJECT, STR... -> OBJECT
+        // Get a subset of an object by selecting some attributes to discard.
+        // http://www.rethinkdb.com/api/#js:document_manipulation-unpick
+        UNPICK   = 35; // OBJECT, STR... -> OBJECT
+        // Merge two objects (right-preferential).
+        // http://www.rethinkdb.com/api/#js:document_manipulation-merge
+        MERGE    = 36; // OBJECT, OBJECT -> OBJECT
 
-        // JSON Object Ops                                                                                                                                                                                                                                                      
-        GETATTR  = 32; // OBJECT, STR -> JSON                                                                                                                                                                                                                                   
-        CONTAINS = 33; // OBJECT, STR -> BOOL                                                                                                                                                                                                                                   
-        PICK     = 34; // OBJECT, STR... -> OBJECT                                                                                                                                                                                                                              
-        UNPICK   = 35; // OBJECT, STR... -> OBJECT                                                                                                                                                                                                                              
-        MERGE    = 36; // OBJECT, OBJECT -> OBJECT                                                                                                                                                                                                                              
+        // Sequence Ops
+        // Map [PICK] over a sequence.
+        // http://www.rethinkdb.com/api/#js:transformations-pluck
+        PLUCK              = 37; // Sequence, STR... -> Sequence
+        // Map [UNPICK] over a sequence.
+        // http://www.rethinkdb.com/api/#js:transformations-without
+        WITHOUT            = 38; // Sequence, STR... -> Sequence
+        // Get all elements of a sequence between two values.
+        // http://www.rethinkdb.com/api/#js:selecting_data-between
+        BETWEEN            = 39; // Sequence -> Sequence
+                                 // Optargs: left_bound (RQL), right_bound (RQL)
+        // http://www.rethinkdb.com/api/#js:aggregation-reduce
+        REDUCE             = 40; // Sequence, RQL, FUNC (arity 2) -> RQL
+        // http://www.rethinkdb.com/api/#js:transformations-map
+        MAP                = 41; // Sequence, FUNC (arity 1) -> Sequence
+        // http://www.rethinkdb.com/api/#js:selecting_data-filter
+        FILTER             = 42; // Sequence, FUNC (arity 1) -> Sequence
+        // Map a function over a sequence and then concatenate the results together.
+        // http://www.rethinkdb.com/api/#js:transformations-concatMap
+        CONCATMAP          = 43; // Sequence, FUNC (arity 1) -> Sequence
+        // Order a sequence based on one or more attributes.
+        // http://www.rethinkdb.com/api/#js:transformations-orderby
+        ORDERBY            = 44; // Sequence, ARRAY -> Sequence
+        // Get all distinct elements of a sequence (like `uniq`).
+        // http://www.rethinkdb.com/api/#js:aggregation-distinct
+        DISTINCT           = 45; // Sequence -> Sequence
+        // Count the number of elements in a sequence.
+        // http://www.rethinkdb.com/api/#js:aggregation-count
+        COUNT              = 46; // Sequence -> NUM
+        // Take the union of two sequences (preserves duplicate elements!).
+        // http://www.rethinkdb.com/api/#js:transformations-union
+        UNION              = 47; // Sequence... -> Sequence
+        // Get the Nth element of a sequence.
+        // http://www.rethinkdb.com/api/#js:transformations-nth
+        NTH                = 48; // Sequence, NUM -> RQL
+        // Takes a sequence, and three functions:
+        // - A function to group the sequence by.
+        // - A function to map over the groups.
+        // - A reduction to apply to each of the groups.
+        // http://www.rethinkdb.com/api/#js:transformations-nth
+        GROUPED_MAP_REDUCE = 49; // Sequence, FUNC (arity 1), FUNC (arity 1),
+                                 // FUNC (arity 2) -> OBJECT
+        // Groups a sequence by one or more attributes, and then applies a reduction.
+        // http://www.rethinkdb.com/api/#js:aggregation-groupby
+        GROUPBY            = 54; // Sequence, ARRAY, FUNC (arity 2) -> OBJECT
+        // http://www.rethinkdb.com/api/#js:joins-inner
+        INNER_JOIN         = 50; // Sequence, Sequence, FUNC (arity 2) -> Sequence
+        // http://www.rethinkdb.com/api/#js:joins-outer
+        OUTER_JOIN         = 51; // Sequence, Sequence, FUNC (arity 2) -> Sequence
+        // An inner-join that does an equality comparison on two attributes.
+        // http://www.rethinkdb.com/api/#js:joins-eqJoin
+        EQ_JOIN            = 52; // Sequence, Sequence -> Sequence
+                                 // Optargs: left_attr (STR), right_attr (STR)
 
-        // Sequence Ops                                                                                                                                                                                                                                                         
-        PLUCK              = 37; // Sequence, STR... -> Sequence                                                                                                                                                                                                                
-        WITHOUT            = 38; // Sequence, STR... -> Sequence                                                                                                                                                                                                                
-        BETWEEN            = 39; // Sequence -> Sequence                                                                                                                                                                                                                        
-                                 // Optargs: left_bound (JSON), right_bound (JSON)                                                                                                                                                                                              
-        REDUCE             = 40; // Sequence, JSON, LAMBDA (arity 2) -> JSON                                                                                                                                                                                                    
-        MAP                = 41; // Sequence, LAMBDA (arity 1) -> Sequence                                                                                                                                                                                                      
-        FILTER             = 42; // Sequence, LAMBDA (arity 1) -> Sequence                                                                                                                                                                                                      
-        CONCATMAP          = 43; // Sequence, LAMBDA (arity 1) -> Sequence                                                                                                                                                                                                      
-        ORDERBY            = 44; // Sequence, ARRAY -> Sequence                                                                                                                                                                                                                 
-        DISTINCT           = 45; // Sequence -> Sequence                                                                                                                                                                                                                        
-        COUNT              = 46; // Sequence -> NUM                                                                                                                                                                                                                             
-        UNION              = 47; // Sequence... -> Sequence                                                                                                                                                                                                                     
-        NTH                = 48; // Sequence, NUM -> JSON                                                                                                                                                                                                                       
+        // * Conversion Ops
+        // Converts any sequence to an array.  This forces the whole thing into memory.
+        // http://www.rethinkdb.com/api/#js:sequence_conversion-streamtoarray
+        TO_ARRAY = 53; // Sequence -> ARRAY
 
-        // TODO: the whole LAMBDA arity 1, etc. thing here and elsewhere
-        // is really confusing. What do all these operations do,
-        // how are they called? We need examples here! 
+        // * Write Ops (the OBJECTs contain data about number of errors etc.)
+        // Updates all the rows in a selection.  Calls its FUNC with the row
+        // to be updated, and then merges the result of that call.
+        // http://www.rethinkdb.com/api/#js:writing_data-update
+        UPDATE   = 55; // Selection, FUNC (arity 1) -> OBJECT
+        // Deletes all the rows in a selection.
+        // http://www.rethinkdb.com/api/#js:writing_data-delete
+        DELETE   = 56; // Selection -> OBJECT
+        // Replaces all the rows in a selection.  Calls its FUNC with the row
+        // to be replaced, and then discards it and stores the result of that
+        // call.
+        // http://www.rethinkdb.com/api/#js:writing_data-replace
+        REPLACE  = 57; // Selection, FUNC (arity 1) -> OBJECT
+        // Inserts into a table.  If `upsert` is true, overwrites entries with
+        // the same primary key (otherwise errors).
+        // http://www.rethinkdb.com/api/#js:writing_data-insert
+        INSERT   = 58; // Table, Sequence -> OBJECT
+                       // Optargs: upsert (BOOL)
 
-        GROUPED_MAP_REDUCE = 49; // LAMBDA (arity 1), LAMBDA (arity 1), LAMBDA (arity 2)                                                                                                                                                                                        
-                                 // -> OBJECT                                                                                                                                                                                                                                   
-        INNER_JOIN         = 50; // Sequence, Sequence, LAMBDA (arity 2) -> Sequence                                                                                                                                                                                            
-        OUTER_JOIN         = 51; // Sequence, Sequence, LAMBDA (arity 2) -> Sequence                                                                                                                                                                                            
-        EQ_JOIN            = 52; // Sequence, Sequence -> Sequence                                                                                                                                                                                                              
-                                 // Optargs: left_attr (STR), right_attr (STR)                                                                                                                                                                                                  
+        // * Administrative OPs
+        // Creates a database with a particular name.
+        // http://www.rethinkdb.com/api/#js:manipulating_databases-db_create
+        DB_CREATE    = 60; // STR -> OBJECT
+        // Drops a database with a particular name.
+        // http://www.rethinkdb.com/api/#js:manipulating_databases-db_drop
+        DB_DROP      = 61; // STR -> OBJECT
+        // Lists all the databases by name.  (Takes no arguments)
+        // http://www.rethinkdb.com/api/#js:manipulating_databases-db_list
+        DB_LIST      = 62; // -> ARRAY
+        // Creates a table with a particular name in a particular database.
+        // http://www.rethinkdb.com/api/#js:manipulating_tables-table_create
+        TABLE_CREATE = 63; // DB, STR -> OBJECT
+                           // Optargs: datacenter (STR), primary_key (STR),
+                           //          cache_size (NUM)
+        // Drops a table with a particular name from a particular database.
+        // http://www.rethinkdb.com/api/#js:manipulating_tables-table_drop
+        TABLE_DROP   = 64; // DB, STR -> OBJECT
+        // Lists all the tables in a particular database.
+        // http://www.rethinkdb.com/api/#js:manipulating_tables-table_list
+        TABLE_LIST   = 65; // DB -> ARRAY
 
-        // Conversion Ops                             
-        // TODO: what are they for?                                                                                                                                                                                                                          
-        STREAM_TO_ARRAY = 53; // Stream -> ARRAY                                                                                                                                                                                                                                
-        ARRAY_TO_STREAM = 54; // ARRAY -> Stream                                                                                                                                                                                                                                
+        // * Control Operators
+        // Binds some variables to [Term]s and executes its body with them in scope.
+        // For example, the OBJECT might be `{:x => 1}`.
+        // http://www.rethinkdb.com/api/#js:control_structures-let
+        LET    = 66; // OBJECT, Term -> Term
+                     // ^^^^^^ Variable bindings
+        // Executes its first argument, and returns its second argument if it
+        // got [true] or its third argument if it got [false] (like an `if`
+        // statement).
+        // http://www.rethinkdb.com/api/#js:control_structures-branch
+        BRANCH = 67; // BOOL, Term, Term -> Term
+        // Returns true if any of its arguments returns true (short-circuits).
+        // (Like `or` in most languages.)
+        // http://www.rethinkdb.com/api/#js:json_operators-or
+        ANY    = 68; // BOOL... -> BOOL (short-circuits like [or])
+        // Returns true if all of its arguments return true (short-circuits).
+        // (Like `and` in most languages.)
+        // http://www.rethinkdb.com/api/#js:json_operators-and
+        ALL    = 69; // BOOL... -> BOOL (short-circuits like [and])
+        // Iterates over all the entries in a sequence, and executes 1 or more
+        // write ops.  Calls its FUNC with each entry in the sequence and
+        // executes the array of terms that FUNC returns.
+        // http://www.rethinkdb.com/api/#js:control_structures-foreach
+        FOREACH  = 59; // Sequence, FUNC (arity 1) -> OBJECT
+                       //           ^^^^^^ should return an array of write terms
 
-        // Write Ops (the OBJECTs contain data about number of errors etc.)                                                                                                                                                                                                     
-        UPDATE  = 55; // Selection, LAMBDA (arity 1) -> OBJECT                                                                                                                                                                                                                  
-        DELETE  = 56; // Selection -> OBJECT                                                                                                                                                                                                                                    
-        MUTATE  = 57; // Selection, LAMBDA (arity 1) -> OBJECT                                                                                                                                                                                                                  
-        INSERT  = 58; // Table, Sequence -> OBJECT                                                                                                                                                                                                                              
-                      // Optargs: upsert (BOOL)                                                                                                                                                                                                                                 
-        FOREACH = 59; // Sequence, LAMBDA (arity 1) -> OBJECT                                                                                                                                                                                                                   
-                      //           ^^^^^^ should return an array of write operations                                                                                                                                                                                            
+////////////////////////////////////////////////////////////////////////////////
+////////// Special Terms
+////////////////////////////////////////////////////////////////////////////////
 
-        // Meta Ops                
-        // TODO: I don't think it's clear these return bottom                                                                                                                                                                                                                                             
-        DB_CREATE    = 60; // STR ->                                                                                                                                                                                                                                            
-        DB_DROP      = 61; // STR ->                                                                                                                                                                                                                                            
-        DB_LIST      = 62; // STR -> ARRAY                                                                                                                                                                                                                                      
-        TABLE_CREATE = 63; // DB, STR ->                                                                                                                                                                                                                                        
-                           // Optargs: datacenter (STR), primary_key (STR),                                                                                                                                                                                                     
-                           //          cache_size (NUM)                                                                                                                                                                                                                         
-        TABLE_DROP   = 64; // DB, STR ->                                                                                                                                                                                                                                        
-        TABLE_LIST   = 65; // DB -> ARRAY                                                                                                                                                                                                                                       
+        // An anonymous function.  Takes an array of strings representing
+        // variable names, and a [Term] to execute with those in scope.  Returns
+        // a function that may be passed an array of arguments, then executes
+        // the Term with those bound to the variable names.
+        // The user will never construct this directly.  We use it internally
+        // for things like `map` which take a function.  The "arity" of a [FUNC]
+        // is the number of arguments it takes.
+        FUNC = 70; // ARRAY, Term -> ARRAY -> Term
 
-        // Control Operators                                                                                                                                                                                                                                                    
-        LET    = 66; // OBJECT, Term -> Term                                                                                                                                                                                                                                    
-                     // ^^^^^^ Variable bindings                                                                                                                                                                                                                                
-        BRANCH = 67; // BOOL, Term, Term -> Term                                                                                                                                                                                                                                
-        ANY    = 68; // BOOL... -> BOOL (short-circuits like [or])                                                                                                                                                                                                              
-        ALL    = 69; // BOOL... -> BOOL (short-circuits like [and])                                                                                                                                                                                                             
-
-////////////////////////////////////////////////////////////////////////////////                                                                                                                                                                                                
-////////// Special Terms                                                                                                                                                                                                                                                        
-////////////////////////////////////////////////////////////////////////////////                                                                                                                                                                                                
-        // LAMBDA should only be present in things like map or update.  We do                                                                                                                                                                                                   
-        // *not* have first-class functions (at least right now).                                                                                                                                                                                                               
-        // TODO: this needs examples. Also, you need to inform them we can't
-        // currently bind lambda to a variable in let, because this isn't
-        // actually lambda.
-        LAMBDA = 70; // ARRAY, Term -> ARRAY -> Term                                                                                                                                                                                                                            
-
-        // Query Ops                                                                                                                                                                                                                                                            
-        CONTINUE = 71; // Send with the token of the query to continue.                                                                                                                                                                                                         
-        STOP     = 72; // Send with the token of the query to stop.                                                                                                                                                                                                             
+        // * Query Ops
+        // [CONTINUE] is sent after getting back [SUCCESS_PARTIAL] to get more
+        // of the stream.
+        CONTINUE = 71; // Send with the token of the query to continue.
+        // [STOP] may be sent to stop a query that is partway through executing.
+        // Usually sent after [SUCCESS_PARTIAL] if you decide you don't want
+        // more data.
+        STOP     = 72; // Send with the token of the query to stop.
     };
     required TermType type = 1;
 
-    // TODO: confusing -- explain what you mean
-    // These are only used by the associated builtin JSON types.                                                                                                                                                                                                                
+    // These are only used by the associated builtin RQL datatypes with the same name.
     optional bool      r_bool = 2;
     optional double    r_num  = 3;
     optional string    r_str  = 4;
 
-    repeated Term args = 7;
+    repeated Term args = 7; // Holds the positional arguments of the query.
     message AssocPair {
         required string key = 1;
         required Term val   = 2;
     };
-    repeated AssocPair optargs = 8;
+    repeated AssocPair optargs = 8; // Holds the optional arguments of the query.
+    // (Note that the order of the optional arguments doesn't matter; think of a Hash.)
 };
+
 ```
 
 ## Bill's Feedback
