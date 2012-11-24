@@ -2,9 +2,12 @@
 ////////////////////////////////////////////////////////////////////////////////
 //                            THE HIGH-LEVEL VIEW                             //
 ////////////////////////////////////////////////////////////////////////////////
-// Process: First send the magic number 0xaf61ba35 over the wire, then send
-// [Query] protobufs and wait for [Response] protobufs with the same token.  You
-// can see an example exchange below in **EXAMPLE**.
+
+// Process: First send the magic number for the version of the protobuf you're
+// targetting (in the [Version] enum).  This should **NOT** be sent as a
+// protobuf; just send the little-endian-encoded 32-bit integer over the wire
+// raw.  Next, send [Query] protobufs and wait for [Response] protobufs with the
+// same token.  You can see an example exchange below in **EXAMPLE**.
 
 // A query consists of a [Term] to evaluate and a unique-per-connection
 // [token].
@@ -16,11 +19,16 @@
 //   token to get more results from the original query.
 ////////////////////////////////////////////////////////////////////////////////
 
+enum Version {
+    V0_1 = 0xaf61ba36;
+};
+
 // You send a Query with a [Term] to evaluate and a unique-per-connection token.
 message Query {
     // A [Term] is how we represent the operations we want a query to perform.
     required Term query = 1;
     required uint64 token = 2;
+    option bool noreply = 3 [default = false]; // CURRENTLY IGNORED, NO SERVER SUPPORT
 };
 
 // You get back a response with the same [token] as your query.
@@ -369,6 +377,26 @@ message Term {
         // The user will never construct this directly.  We use it internally
         // for things like `map` which take a function.  The "arity" of a [FUNC]
         // is the number of arguments it takes.
+        // For example, here's what `_X_.map{|x| x+1}` turns into:
+        // Term {
+        //   type = MAP;
+        //   args = [_X_,
+        //           Term {
+        //             type = FUNC;
+        //             args = [["x_001"],
+        //                     Term {
+        //                       type = ADD;
+        //                       args = [Term {
+        //                                 type = VAR;
+        //                                 args = [Term {type = R_STR; r_str = "x_001"}]
+        //                               },
+        //                               Term {
+        //                                 type = R_NUM;
+        //                                 r_num = 1;
+        //                               }];
+        //                     }];
+        //           }];
+        // }
         FUNC = 70; // ARRAY, Term -> ARRAY -> Term
 
         // * Query Ops
@@ -410,21 +438,23 @@ And that's all I got for now. Cleaning up technical debt is fun!
 
 ## Joe's Feedback
 
-* I made a comment above but I'll make it here too so it's tied to me:
+* ~~I made a comment above but I'll make it here too so it's tied to me:
 TODO(maybe): you're free to dismiss this as feature creeping but this 
 might be a nice time to add a noreply flag on the Query message that
 way it would be possible to easily implement connection pools which
 greatly increase performance. We wouldn't have to actually respect 
 that flag yet it just might be nice to get it in the API now while we're 
-changing it.
+changing it.~~
 
-* I think given that we're making this ready for public consumption now is
+* ~~I think given that we're making this ready for public consumption now is
 probably the time to add some versioning information to the spec. To avoid
-cryptic error messages in clients.
+cryptic error messages in clients.~~
 
-* I'm a little bit confused about which fields are present in a lambda.
-Could we have some examples? Why do we need the restriction that lambdas 
+* ~~I'm a little bit confused about which fields are present in a lambda.
+Could we have some examples?~~ Why do we need the restriction that lambdas 
 only work inside map etc. wouldn't it be possible to have them work anywhere
 and maybe even allow us to get rid of let and have only lambda?
 People still can't make infinite loops I believe because they can't bind
 lambdas to variables.
+
+**mlucy**: We also wouldn't be able to pass lambdas to other lambdas, because that effectively stores them in a variable.  We *also* wouldn't be able to store lambdas in compound data structures like arrays, because we can store those in variables or pass them to other lambdas.  I talked to Slava, though, and we thought maybe a funcall primitive would be useful for some queries; if we add that we'd probably relax the restriction on where lambdas can be.
