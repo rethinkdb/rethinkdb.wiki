@@ -467,6 +467,9 @@ lambdas to variables.
 
 * Previously we were very strict about where write queries could appear: at the top level or in a foreach, but nowhere else. Metaqueries could only appear at the top level. This new spec seems to relax those restrictions. This means that expressions can now have side effects. In what contexts are side-effect-ful expressions allowed? In what order are side effects run? Suppose I have a query of the form `a + b` where `a` has side effects and `b` throws an error. Are there any guarantees about whether or not the side effects happen?
 
+    ### Joe Response
+    I was under the impression that these limits hadn't been relaxed rather they're just no longer reflected in the protobuf structure. This is probably not a good thing because it might make it a bit tougher to make a client but if they've truly been relaxed then I think it's a terrible thing.
+
 * I think that foreach and map are equivalent now that we have side effects.
 
 * This way of doing backtraces is way better than what we had before.
@@ -484,5 +487,8 @@ We've developed an ad hoc type system; let's be a bit more formal about it. So f
 * +1 for single row selections, I use them very often on SQL databases.
 
 * It's not clear how write queries work. The comments say that FOREACH "executes the array of terms that FUNC returns" but the return value of writes are OBJECTs that "contain data about number of errors".
+
+    ### Joe Response
+    This seems like a bit of the confusion that stems from Tim's comment about where write queries go.
 
 * Would it be possible to bind a function and use it inside javascript code?
