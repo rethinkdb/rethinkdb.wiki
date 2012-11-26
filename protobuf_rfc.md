@@ -476,3 +476,13 @@ lambdas to variables.
 * `LET` should use `optargs` rather than an object parameter so that the names that it binds will be determined statically. If the name to be bound is decided at runtime, then optimization and type checking become very difficult.
 
 We've developed an ad hoc type system; let's be a bit more formal about it. So far it seems to be this: `RQL` is the union of `OBJECT`, `BOOL`, `STR`, `NUMBER`, and `ARRAY`. `Table` is a subset of `Selection`, which is a subset of `Stream`. `Stream` and `ARRAY` are subsets of `Sequence`. If we allow single-row selections, we should have a separate type for that (although Joe disagrees, and he and I have already argued about this ad nauseum). `Variable` is not a type; all variables have type `RQL`. `FUNC (arity 1)`, `FUNC (arity 2)`, etc. and `DB` can't be implicitly converted to anything. Unless I'm missing something, all `FUNC`s take and return `RQL`, and only `RQL` can be bound to variables. This is fine for now. In fact, we get terrible performance if `Stream` can be bound to a variable or passed to a function, so this is a good thing. We should document all this stuff about the type system somewhere.
+
+## Feedback from Etienne
+
+* This looks a lot better and easier than before!
+
+* +1 for single row selections, I use them very often on SQL databases.
+
+* It's not clear how write queries work. The comments say that FOREACH "executes the array of terms that FUNC returns" but the return value of writes are OBJECTs that "contain data about number of errors".
+
+* Would it be possible to bind a function and use it inside javascript code?
