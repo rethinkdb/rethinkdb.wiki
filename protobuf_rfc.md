@@ -462,3 +462,17 @@ lambdas to variables.
 **jd**: I think adding a funcall primitive makes a lot of sense. Basically it would be equivalent to a "let" in which the bindings are the arguments of the lambda and the bodies are the same. We need to have this restriction on binding lambdas in "lets" anyways but if we add a funcall primitive then we can completely get rid of "let" which is +1 to simplicity. Furthermore I think "let" is just downright confusing in a lot of cases for example it wasn't immediately obvious to slava that "let" was the "best" way to call js on a single piece of data. Further furthermore if clients still want to keep let around they could implement it in terms of a funcall.
 
 * Another question: we had a number of times we wanted to do something as driver side sugar, in some cases we actually did. This is really nice because it's easy but it messes up backtraces is there anything we can do now to alleviate that problem?
+
+## Tim's feedback
+
+* Previously we were very strict about where write queries could appear: at the top level or in a foreach, but nowhere else. Metaqueries could only appear at the top level. This new spec seems to relax those restrictions. This means that expressions can now have side effects. In what contexts are side-effect-ful expressions allowed? In what order are side effects run? Suppose I have a query of the form `a + b` where `a` has side effects and `b` throws an error. Are there any guarantees about whether or not the side effects happen?
+
+* I think that foreach and map are equivalent now that we have side effects.
+
+* This way of doing backtraces is way better than what we had before.
+
+* A few syntactic nit-picks: `CONTINUE` and `STOP` only make sense at the top level, so I'd rather just put them there. `Query` would have an enum that could be `START`, `CONTINUE`, or `STOP`, and if it was `START` then it would also have a `Term`. `FUNC` is also a little funky. It isn't as bad as `CONTINUE` and `STOP` because it syntactically resembles a first-class function, but the way its parameter names are passed is inconsistent with everything else. Honestly, I'd prefer `repeated string func_params`, but that's not great either.
+
+* `LET` should use `optargs` rather than an object parameter so that the names that it binds will be determined statically. If the name to be bound is decided at runtime, then optimization and type checking become very difficult.
+
+We've developed an ad hoc type system; let's be a bit more formal about it. So far it seems to be this: `RQL` is the union of `OBJECT`, `BOOL`, `STR`, `NUMBER`, and `ARRAY`. `Table` is a subset of `Selection`, which is a subset of `Stream`. `Stream` and `ARRAY` are subsets of `Sequence`. If we allow single-row selections, we should have a separate type for that (although Joe disagrees, and he and I have already argued about this ad nauseum). `Variable` is not a type; all variables have type `RQL`. `FUNC (arity 1)`, `FUNC (arity 2)`, etc. and `DB` can't be implicitly converted to anything. Unless I'm missing something, all `FUNC`s take and return `RQL`, and only `RQL` can be bound to variables. This is fine for now. In fact, we get terrible performance if `Stream` can be bound to a variable or passed to a function, so this is a good thing. We should document all this stuff about the type system somewhere.
