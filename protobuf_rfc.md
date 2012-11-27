@@ -557,7 +557,7 @@ This is a little different from a real static type system, though, because we ha
 
 ## Feedback from rntz
 
-Like tim I'm concerned that this representation makes too much possible. In particular, does `VAR` really take an arbitrary `Term` of type `STR` as an argument? Could it take a `BRANCH` term as an argument, eg. `VAR(BRANCH(VAR(DATUM("foo")), DATUM("bar"), DATUM("baz")))`? That makes typechecking essentially impossible. Similar considerations apply to `PLUCK`, etc.
+Like tim I'm concerned that this representation makes too much possible. In particular, does `VAR` really take an arbitrary `Term` of type `STR` as an argument? Could it take a `BRANCH` term as an argument, eg. `VAR(BRANCH(VAR(DATUM("foo")), DATUM("bar"), DATUM("baz")))`? That makes typechecking very difficult. Similar considerations apply to `PLUCK`, etc.
 
 I have to assume this *isn't* what was intended, and that the `STR` argument to `VAR` *has* to be a `DATUM`. If so, please document where operators expect arbitrary *expressions* of type foo versus where they require only a literal *datum* of type foo.
 
