@@ -579,3 +579,5 @@ I'd like to add another proposal -- have a crystal clear separation between core
 Since this *will* become more and more important as the language develops, having a good separation between core primitives and the standard libraries (which we can specify outside of the protobuf spec) sounds like a really good idea to me. I believe JD also proposed a similar idea above (though he didn't extrapolate).
 
 Also, ideally, we'd be able to actually implement this as a series of rewrite rules (though we may choose to actually write down executable rules in C++ for simplicity).
+
+Also, another note: I think we should drop to_array and have a CAST term that casts any type to any other type. We can then choose internally which casts to implement.
