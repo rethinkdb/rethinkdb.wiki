@@ -571,3 +571,11 @@ Like tim I'm concerned that this representation makes too much possible. In part
 I have to assume this *isn't* what was intended, and that the `STR` argument to `VAR` *has* to be a `DATUM`. If so, please document where operators expect arbitrary *expressions* of type foo versus where they require only a literal *datum* of type foo.
 
 Otherwise, it looks much cleaner than the old monstrosity. It puts a lot of the burden of well-formedness-checking on the receiving end rather than in the structure of the protobuf, but I think that's a good idea, because protobufs aren't very good at specifying complex constraints.
+
+## Feedback from coffeemug
+
+I'd like to add another proposal -- have a crystal clear separation between core primitives and secondary primitives in the spec. That is, have things like joins, possibly lets, etc. be implemented in the server itself, but make it crystal clear that these are lambdas to be funcalled (though the clients will expose these things directly, without having to type 'call'). This would be a rethinkdb standard library if you will. I don't see the point of including joins, let, etc. in the spec as core primitives, but also don't like the idea of having to reimplement them every time in the client.
+
+Since this *will* become more and more important as the language develops, having a good separation between core primitives and the standard libraries (which we can specify outside of the protobuf spec) sounds like a really good idea to me. I believe JD also proposed a similar idea above (though he didn't extrapolate).
+
+Also, ideally, we'd be able to actually implement this as a series of rewrite rules (though we may choose to actually write down executable rules in C++ for simplicity).
