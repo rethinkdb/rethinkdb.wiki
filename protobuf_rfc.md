@@ -352,23 +352,26 @@ message Term {
         // is the number of arguments it takes.
         // For example, here's what `_X_.map{|x| x+1}` turns into:
         // Term {
-        //   type = MAP;
-        //   args = [_X_,
-        //           Term {
-        //             type = FUNC;
-        //             args = [["x_001"],
-        //                     Term {
-        //                       type = ADD;
-        //                       args = [Term {
-        //                                 type = VAR;
-        //                                 args = [Term {type = R_STR; r_str = "x_001"}]
-        //                               },
-        //                               Term {
-        //                                 type = R_NUM;
-        //                                 r_num = 1;
-        //                               }];
-        //                     }];
-        //           }];
+        //    type = MAP;
+        //    args = [_X_,
+        //            Term {
+        //              type = FUNC;
+        //              args = [["x_001"],
+        //                      Term {
+        //                        type = ADD;
+        //                        args = [Term {
+        //                                  type = VAR;
+        //                                  args = [Term {
+        //                                            type = DATUM;
+        //                                            datum = Datum { type = R_STR; r_str = "x_001"};
+        //                                          }];
+        //                                },
+        //                                Term {
+        //                                  type = DATUM;
+        //                                  datum = Datum { type = R_NUM; r_num = 1; };
+        //                                }];
+        //                      }];
+        //            }];
         // }
         FUNC = 70; // ARRAY, Term -> ARRAY -> Term
 
@@ -441,7 +444,6 @@ message Term {
 //     response = [Datum { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
 //     backtrace = [Frame { type = POS; pos = 0; }, Frame { type = POS; pos = 0; }];
 //   }
-
 ```
 
 ## Bill's Feedback
