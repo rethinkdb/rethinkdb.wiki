@@ -511,7 +511,7 @@ This gets rid of the old variable names problem (we could drop letvar with its s
 
 * I think that foreach and map are equivalent now that we have side effects.
 
-** mlucy: Even if we were to allow for write queries inside of maps, foreach would be more efficient because it would discard the results.
+**mlucy**: Even if we were to allow for write queries inside of maps, foreach would be more efficient because it would discard the results.
 
 * This way of doing backtraces is way better than what we had before.
 
