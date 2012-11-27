@@ -581,3 +581,171 @@ Since this *will* become more and more important as the language develops, havin
 Also, ideally, we'd be able to actually implement this as a series of rewrite rules (though we may choose to actually write down executable rules in C++ for simplicity).
 
 Also, another note: I think we should drop to_array and have a CAST term that casts any type to any other type. We can then choose internally which casts to implement. We should also add a matching TYPEOF term.
+
+
+## Feedback from flipchart
+
+I have a couple of questions on the versioning: 
+* Will a release of RethinkDB support multiple versions of the RQL proto spec?
+* (If so) When will a version of the spec be deprecated and removed?
+* Could we get some sort of call to determine if a RethinkDB server supports a version of the spec, so that it can be reported to the user if it is not supported
+
+I really like the new spec (especially compared to the previous one). I like that the recursion has been simplified to just 2 messages. However, I do feel like the [Term] message is playing a dual role, which might be confusing, but more so it just feels a bit off. I might be out of line on the below, but I thought I'd include it anyway to see what your thoughts are. I have put together a modified version of the spec which is centered around function calls. 
+
+```c
+message Query {
+    required Function query = 1;
+    required uint64 token   = 2;
+    option bool noreply     = 3 [default = false]; // CURRENTLY IGNORED, NO SERVER SUPPORT
+};
+
+
+message Function {
+    // Note that I have replaced the [TermType] enum with a string. This allows for 
+    // the number of supported functions to change without impacting the spec version. 
+    // It also opens up the door to having user implemented functions as 3rd party add-ons
+    // to the server
+    required string name = 1;
+
+    message Argument {
+    	enum ArgumentType {
+	    R_NULL   = 1;
+	    R_BOOL   = 2;
+	    R_NUM    = 3;
+	    R_STR    = 4;
+	    R_FUNC   = 5;
+	};
+
+    	required ArgumentType type   = 1;
+    	optional string argumentName = 2; // This supports optional arguments, as well as named positional arguments
+
+    	optional bool r_bool         = 3;
+    	optional double r_num        = 4;
+    	optional string r_str        = 5;
+    	optional Function r_func     = 6;
+    }
+
+    repeated Argument args = 2;
+}
+```
+
+An example using the spec from above:
+
+
+    r.table("tbl").insert({'id': 0}, {'id': 1, name: 'Star Trek'})
+
+```c
+Function {
+	name="insert"
+	args = [
+		Argument {
+			type = R_FUNC
+			r_func = Function {
+				name = "table"
+				args = [
+					Argument {
+						type = R_STR
+						r_str = "tbl"
+					}
+				]
+			}
+		},
+		Argument {
+			type = R_FUNC
+			r_func = Function {
+				name = "object"
+				args = [
+					Argument = {
+						type = R_FUNC
+						r_func = Function {
+							name = "AssocPair"
+							args = [
+								Argument {
+									type = R_STR
+									r_str = "id"
+								},
+								Argument {
+									type = R_NUM
+									r_num = 0
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		Argument {
+			type = R_FUNC
+			r_func = Function {
+				name = "object"
+				args = [
+					Argument = {
+						type = R_FUNC
+						r_func = Function {
+							name = "AssocPair"
+							args = [
+								Argument {
+									type = R_STR
+									r_str = "id"
+								},
+								Argument {
+									type = R_NUM
+									r_num = 1
+								}
+							]
+						}
+					},
+					Argument = {
+						type = R_FUNC
+						r_func = Function {
+							name = "AssocPair"
+							args = [
+								Argument {
+									type = R_STR
+									r_str = "name"
+								},
+								Argument {
+									type = R_STR
+									r_str = "Star Trek"
+								}
+							]
+						}
+					}
+				]
+			}
+		}
+	]
+}
+```
+
+To me, the spec looked quite LISPy, below is what the above looks like in LISP notation. I do feel like this could even be a replacement for protobuf.
+
+```c
+(insert // Function.name = insert
+	// Argument.type = r_func
+	(table // Function.name = table
+		// Argument.type = r_str
+		"tbl"
+	)
+	// Argument.type = r_func
+	(object // Function.name = object
+		// Argument.type = r_func
+		(assocPair # Function.name = assocPair
+			// Argument.type = string
+			"id"
+			// Argument.type = int
+			0
+		)
+	)
+	(object
+		(assocPair
+			"id"
+			1
+		)
+		(assocPair
+			"name"
+			"Star Trek"
+		)
+	)
+)
+```
