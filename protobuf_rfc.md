@@ -139,7 +139,7 @@ message Term {
         VAR          = 10; // STR -> Variable
         // Takes some javascript code and executes it.
         // http://www.rethinkdb.com/api/#js:control_structures-js
-        JAVASCRIPT   = 12; // STR -> RQL
+        JAVASCRIPT   = 12; // STR -> DATUM
         // Takes a string and throws an error with that message.
         // http://www.rethinkdb.com/api/#js:control_structures-error
         ERROR        = 13; // STR -> <throws an error>
@@ -157,22 +157,22 @@ message Term {
                          // Optargs: use_outdated (BOOL)
         // Gets a single element from a table by its primary key.
         // http://www.rethinkdb.com/api/#js:selecting_data-get
-        GET_BY_KEY = 17; // Table, STR -> RQL
+        GET_BY_KEY = 17; // Table, STR -> DATUM
                          // Optargs: attribute (STR)
 
-        // Simple RQL Ops
+        // Simple DATUM Ops
         // http://www.rethinkdb.com/api/#js:json_operators-eq
-        EQ  = 18; // RQL... -> BOOL
+        EQ  = 18; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-ne
-        NE  = 19; // RQL... -> BOOL
+        NE  = 19; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-lt
-        LT  = 20; // RQL... -> BOOL
+        LT  = 20; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-le
-        LE  = 21; // RQL... -> BOOL
+        LE  = 21; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-gt
-        GT  = 22; // RQL... -> BOOL
+        GT  = 22; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-ge
-        GE  = 23; // RQL... -> BOOL
+        GE  = 23; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-not
         NOT = 24; // BOOL -> BOOL
         // ADD can either add two numbers or concatenate two arrays.
@@ -188,18 +188,18 @@ message Term {
         // http://www.rethinkdb.com/api/#js:json_operators-mod
         MOD = 29; // NUM, NUM -> NUM
 
-        // RQL Array Ops
+        // DATUM Array Ops
         // Append a single element to the end of an array (like `snoc`).
         // http://www.rethinkdb.com/api/#js:document_manipulation-append
-        APPEND = 30; // ARRAY, RQL -> ARRAY
+        APPEND = 30; // ARRAY, DATUM -> ARRAY
         // http://www.rethinkdb.com/api/#js:transformations-slice
         SLICE  = 31; // Sequence -> Sequence
                      // Optargs: left_extent (NUM), right_extent (NUM)
 
-        // RQL Object Ops
+        // DATUM Object Ops
         // Get a particular attribute out of an object.
         // http://www.rethinkdb.com/api/#js:document_manipulation-getattr
-        GETATTR  = 32; // OBJECT, STR -> RQL
+        GETATTR  = 32; // OBJECT, STR -> DATUM
         // Check whether an object contains a particular attribute.
         // http://www.rethinkdb.com/api/#js:document_manipulation-contains
         CONTAINS = 33; // OBJECT, STR -> BOOL
@@ -223,9 +223,9 @@ message Term {
         // Get all elements of a sequence between two values.
         // http://www.rethinkdb.com/api/#js:selecting_data-between
         BETWEEN            = 39; // Sequence -> Sequence
-                                 // Optargs: left_bound (RQL), right_bound (RQL)
+                                 // Optargs: left_bound (DATUM), right_bound (DATUM)
         // http://www.rethinkdb.com/api/#js:aggregation-reduce
-        REDUCE             = 40; // Sequence, RQL, FUNC (arity 2) -> RQL
+        REDUCE             = 40; // Sequence, DATUM, FUNC (arity 2) -> DATUM
         // http://www.rethinkdb.com/api/#js:transformations-map
         MAP                = 41; // Sequence, FUNC (arity 1) -> Sequence
         // http://www.rethinkdb.com/api/#js:selecting_data-filter
@@ -247,7 +247,7 @@ message Term {
         UNION              = 47; // Sequence... -> Sequence
         // Get the Nth element of a sequence.
         // http://www.rethinkdb.com/api/#js:transformations-nth
-        NTH                = 48; // Sequence, NUM -> RQL
+        NTH                = 48; // Sequence, NUM -> DATUM
         // Takes a sequence, and three functions:
         // - A function to group the sequence by.
         // - A function to map over the groups.
@@ -352,27 +352,32 @@ message Term {
         // is the number of arguments it takes.
         // For example, here's what `_X_.map{|x| x+1}` turns into:
         // Term {
-        //    type = MAP;
-        //    args = [_X_,
-        //            Term {
-        //              type = FUNC;
-        //              args = [["x_001"],
-        //                      Term {
-        //                        type = ADD;
-        //                        args = [Term {
-        //                                  type = VAR;
-        //                                  args = [Term {
-        //                                            type = DATUM;
-        //                                            datum = Datum { type = R_STR; r_str = "x_001"};
-        //                                          }];
-        //                                },
-        //                                Term {
-        //                                  type = DATUM;
-        //                                  datum = Datum { type = R_NUM; r_num = 1; };
-        //                                }];
-        //                      }];
-        //            }];
-        // }
+        //   type = MAP;
+        //   args = [_X_,
+        //           Term {
+        //             type = FUNC;
+        //             args = [Term {
+        //                       type = DATUM;
+        //                       datum = Datum {
+        //                         type = R_ARRAY;
+        //                         r_array = [Datum { type = R_STR; r_str = "x_001"; }];
+        //                       };
+        //                     },
+        //                     Term {
+        //                       type = ADD;
+        //                       args = [Term {
+        //                                 type = VAR;
+        //                                 args = [Term {
+        //                                           type = DATUM;
+        //                                           datum = Datum { type = R_STR; r_str = "x_001"};
+        //                                         }];
+        //                               },
+        //                               Term {
+        //                                 type = DATUM;
+        //                                 datum = Datum { type = R_NUM; r_num = 1; };
+        //                               }];
+        //                     }];
+        //           }];
         FUNC = 70; // ARRAY, Term -> ARRAY -> Term
 
         // * Query Ops
@@ -444,6 +449,7 @@ message Term {
 //     response = [Datum { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
 //     backtrace = [Frame { type = POS; pos = 0; }, Frame { type = POS; pos = 0; }];
 //   }
+
 ```
 
 ## Bill's Feedback
