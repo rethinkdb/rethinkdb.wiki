@@ -5,9 +5,9 @@
 
 // Process: First send the magic number for the version of the protobuf you're
 // targetting (in the [Version] enum).  This should **NOT** be sent as a
-// protobuf; just send the little-endian-encoded 32-bit integer over the wire
-// raw.  Next, send [Query] protobufs and wait for [Response] protobufs with the
-// same token.  You can see an example exchange below in **EXAMPLE**.
+// protobuf; just send the little-endian 32-bit integer over the wire raw.
+// Next, send [Query] protobufs and wait for [Response] protobufs with the same
+// token.  You can see an example exchange below in **EXAMPLE**.
 
 // A query consists of a [Term] to evaluate and a unique-per-connection
 // [token].
@@ -19,6 +19,8 @@
 //   token to get more results from the original query.
 ////////////////////////////////////////////////////////////////////////////////
 
+// This enum contains the magic numbers for your version.  See **THE HIGH-LEVEL
+// VIEW** for what to do with it.
 enum Version {
     V0_1 = 0xaf61ba36;
 };
@@ -60,16 +62,10 @@ message Response {
     required ResponseType type = 1;
     required uint64 token = 2;
 
-    // [response] contains one or more highly restricted [Term]s.  The [Term] is
-    // some combination of the builtin and compound RQL types ([R_NULL], [R_BOOL],
-    // [R_NUM], [R_STR], [R_ARRAY], and [R_OBJECT]).  So you might get an array of
-    // objects where a particular attribute is a bool, but you would never get a
-    // [VAR] or [DB] term.
-
-    // [response] contains 1 RQL datatype if [type] is [SUCCESS_ATOM], or many
-    // RQL datatypes if [type] is [SUCCESS_SEQUENCE] or [SUCCESS_PARTIAL].  It
-    // contains 1 error message (of type [R_STR]) in all other cases.
-    repeated Term response = 3;
+    // [response] contains 1 RQL datum if [type] is [SUCCESS_ATOM], or many RQL
+    // data if [type] is [SUCCESS_SEQUENCE] or [SUCCESS_PARTIAL].  It contains 1
+    // error message (of type [R_STR]) in all other cases.
+    repeated Datum response = 3;
 
     // If [type] is [CLIENT_ERROR], [TYPE_ERROR], or [RUNTIME_ERROR], then a
     // backtrace will be provided.  The backtrace says where in the query the
@@ -91,49 +87,36 @@ message Response {
     repeated Frame backtrace = 4; // Contains n [Frame]s when you get back an error.
 };
 
+// A [Datum] is a chunk of data that can be serialized to disk or returned to
+// the user in a Response.  Currently we only support JSON types, but we may
+// support other types in the future (e.g., a date type or an integer type).
+message Datum {
+    enum DatumType {
+        R_NULL   = 1;
+        R_BOOL   = 2;
+        R_NUM    = 3; // a double
+        R_STR    = 4;
+        R_ARRAY  = 5;
+        R_OBJECT = 6;
+    };
+    required DatumType type      = 1;
+    optional bool r_bool        = 2;
+    optional double r_num       = 3;
+    optional string r_str       = 4;
 
-// A term is either a builtin type (R_NULL, R_BOOL, R_NUMBER, R_STRING), or an
-// operator and its operands.  If you have a builtin type, its data is stored in
-// the optional member with the corresponding name (e.g. [r_bool] for the type
-// [R_BOOL].  If you have an operator, its positional arguments are stored in
-// [args] and its optional arguments are stored in [optargs].
-////////////////////////////////////////////////////////////////////////////////
-//                                  EXAMPLE                                   //
-////////////////////////////////////////////////////////////////////////////////
-//   ```ruby
-//   r.table('tbl', {:use_outdated => true}).insert([{:id => 0}, {:id => 1}])
-//   ```
-// would turn into:
-//   message Term {
-//     type = INSERT;
-//     args = [
-//       message Term {
-//         type = TABLE;
-//         args = [message Term { type = R_STR; r_str = "tbl"; }];
-//         optargs = [["use_outdated", message Term { type = R_BOOL; r_bool = true; }]];
-//       },
-//       message Term {
-//         type = R_ARRAY;
-//         args = [message Term { type = R_OBJECT; optargs = [["id", 0]]; },
-//                 message Term { type = R_OBJECT; optargs = [["id", 1]]; }];
-//       }
-//     ]
-//   }
-// And the server would reply thusly:
-//   Response {
-//     type = SUCCESS_ATOM;
-//     token = 1;
-//     response = [Term { type = R_OBJECT; optargs = [["inserted", 2]]; }];
-//   }
-// Or, if the table didn't exist:
-//   Response {
-//     type = RUNTIME_ERROR;
-//     token = 1;
-//     response = [Term { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
-//     backtrace = [Frame { type = POS; pos = 0; },
-//                  Frame { type = POS; pos = 0; }];
-//   }
+    repeated Datum r_array       = 5;
+    message AssocPair {
+        required string key = 1;
+        required Datum val   = 2;
+    };
+    repeated AssocPair r_object = 6;
+};
 
+// A [Term] is either a piece of data (see **Datum** above), or an operator and
+// its operands.  If you have a [Datum], it's stored in the member [datum].  If
+// you have an operator, its positional arguments are stored in [args] and its
+// optional arguments are stored in [optargs].
+//
 // A note about type signatures:
 // We use the following notation to denote types:
 //   arg1_type, arg2_type, argrest_type... -> result_type
@@ -147,20 +130,10 @@ message Response {
 //   Table, RQL -> OBJECT
 message Term {
     enum TermType {
-        // The RQL types are, collectively, denoted as RQL.  For example the
-        // function [EQ] can compare any two RQL datatypes, so we would write
-        // its signature as `RQL, RQL -> RQL`.
+        // A RQL datum, stored in `datum` below.
+        DATUM        = 1;
 
-        // * Builtin RQL types.  We use the `R_` prefix to avoid name conflicts.
-        R_NULL = 1;
-        R_BOOL = 2;
-        R_NUM  = 3; // Stored as a double on the server.
-        R_STR  = 4;
-        // * Compound RQL types.
-        R_ARRAY  = 5; // Entries are stored in [args] below.
-        R_OBJECT = 6; // Entries are stored in [optargs] below.
-
-        // * Other Compound types
+        // * Compound types
         // Takes a variable name and returns a reference to that variable.
         // http://www.rethinkdb.com/api/#js:control_structures-letvar
         VAR          = 10; // STR -> Variable
@@ -410,10 +383,8 @@ message Term {
     };
     required TermType type = 1;
 
-    // These are only used by the associated builtin RQL datatypes with the same name.
-    optional bool      r_bool = 2;
-    optional double    r_num  = 3;
-    optional string    r_str  = 4;
+    // This is only used when type is DATUM.
+    optional Datum datum;
 
     repeated Term args = 7; // Holds the positional arguments of the query.
     message AssocPair {
@@ -423,6 +394,54 @@ message Term {
     repeated AssocPair optargs = 8; // Holds the optional arguments of the query.
     // (Note that the order of the optional arguments doesn't matter; think of a Hash.)
 };
+
+////////////////////////////////////////////////////////////////////////////////
+//                                  EXAMPLE                                   //
+////////////////////////////////////////////////////////////////////////////////
+//   ```ruby
+//   r.table('tbl', {:use_outdated => true}).insert([{:id => 0}, {:id => 1}])
+//   ```
+// Would turn into:
+//   Term {
+//     type = INSERT;
+//     args = [Term {
+//               type = TABLE;
+//               args = [Term {
+//                         type = R_DATUM;
+//                         r_datum = Datum { type = R_STR; r_str = "tbl"; };
+//                       }];
+//               optargs = [["use_outdated",
+//                           Term {
+//                             type = R_DATUM;
+//                             r_datum = Datum { type = R_BOOL; r_bool = true; };
+//                           }]];
+//             },
+//             Term {
+//               type = R_ARRAY;
+//               args = [Term {
+//                         type = R_DATUM;
+//                         r_datum = Datum { type = R_OBJECT; r_object = [["id", 0]]; };
+//                       },
+//                       Term {
+//                         type = R_DATUM;
+//                         r_datum = Datum { type = R_OBJECT; r_object = [["id", 1]]; };
+//                       }];
+//             }]
+//   }
+// And the server would reply:
+//   Response {
+//     type = SUCCESS_ATOM;
+//     token = 1;
+//     response = [Datum { type = R_OBJECT; r_object = [["inserted", 2]]; }];
+//   }
+// Or, if there were an error:
+//   Response {
+//     type = RUNTIME_ERROR;
+//     token = 1;
+//     response = [Datum { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
+//     backtrace = [Frame { type = POS; pos = 0; }, Frame { type = POS; pos = 0; }];
+//   }
+
 ```
 
 ## Bill's Feedback
