@@ -488,7 +488,17 @@ lambdas to variables.
 
 **jd**: I think adding a funcall primitive makes a lot of sense. Basically it would be equivalent to a "let" in which the bindings are the arguments of the lambda and the bodies are the same. We need to have this restriction on binding lambdas in "lets" anyways but if we add a funcall primitive then we can completely get rid of "let" which is +1 to simplicity. Furthermore I think "let" is just downright confusing in a lot of cases for example it wasn't immediately obvious to slava that "let" was the "best" way to call js on a single piece of data. Further furthermore if clients still want to keep let around they could implement it in terms of a funcall.
 
+**mlucy**: Implementing let in terms of funcall brings up the old backtraces problem.  I think let as it is now is terrible, so I wouldn't be opposed to dropping it and just having funcall.  In my head, it would look like this:
+```ruby
+r.table('ppl').get('Joe').call {|joe|
+  joe[:attr1] + joe[:attr2]
+}.run
+```
+This gets rid of the old variable names problem (we could drop letvar with its special behavior) and looks natural (at least to me).
+
 * Another question: we had a number of times we wanted to do something as driver side sugar, in some cases we actually did. This is really nice because it's easy but it messes up backtraces is there anything we can do now to alleviate that problem?
+
+**mlucy**: Usually this sort of sugar turns a simple expression into a more complicated one.  Now that the backtraces are sane, it wouldn't be too hard to just stop descending the tree early when we hit a "sugared" expresion in it, and underline the whole sugared expression.  Which is non-optimal but better than nothing.  (In general, though, I think we should avoid this: it might be 10 times as much work to implement something on the server, but if we have 20 clients it's worthwhile.)
 
 ## Tim's feedback
 
@@ -496,16 +506,37 @@ lambdas to variables.
 
     ### Joe Response
     I was under the impression that these limits hadn't been relaxed rather they're just no longer reflected in the protobuf structure. This is probably not a good thing because it might make it a bit tougher to make a client but if they've truly been relaxed then I think it's a terrible thing.
+    ### Mlucy Response
+    We are, in fact, keeping most of the constraints but enforcing them on the server instead.  The reason for this is that when someone writing a client makes a mistake when constructing a highly-constrained protobuf--say, they forget to include a required term or try to store the wrong type in something--the protobuf library for their language has to decide what to do.  It turns out that many protobuf libraries aren't so good, and will do a variety of wacky things.  This makes it really hard to report errors back to the user--sometimes they just get back "bad protobuf; client is buggy" (since our conforming protobuf implementation will refuse to parse a malformed protobuf from a nonconforming client implementation), sometimes the protobuf library throws an inscrutable internal error, and sometimes the protobuf library just coerces types or something and constructs a query they didn't intend.  It's much better to enforce these constraints on the server, where we have control over what happens and how errors are reported.
 
 * I think that foreach and map are equivalent now that we have side effects.
+
+** mlucy: Even if we were to allow for write queries inside of maps, foreach would be more efficient because it would discard the results.
 
 * This way of doing backtraces is way better than what we had before.
 
 * A few syntactic nit-picks: `CONTINUE` and `STOP` only make sense at the top level, so I'd rather just put them there. `Query` would have an enum that could be `START`, `CONTINUE`, or `STOP`, and if it was `START` then it would also have a `Term`. `FUNC` is also a little funky. It isn't as bad as `CONTINUE` and `STOP` because it syntactically resembles a first-class function, but the way its parameter names are passed is inconsistent with everything else. Honestly, I'd prefer `repeated string func_params`, but that's not great either.
 
+**mlucy**: I just broke out the RQL data types into a separate message, so the FUNC thing is no longer a problem -- Func takes an array, which can only contain other data types (rather than an arbitrary term), so we'll know the strings it uses before running the query.  I'm ambivalent about where to put CONTINUE and STOP; what do other people think?
+
 * `LET` should use `optargs` rather than an object parameter so that the names that it binds will be determined statically. If the name to be bound is decided at runtime, then optimization and type checking become very difficult.
 
 We've developed an ad hoc type system; let's be a bit more formal about it. So far it seems to be this: `RQL` is the union of `OBJECT`, `BOOL`, `STR`, `NUMBER`, and `ARRAY`. `Table` is a subset of `Selection`, which is a subset of `Stream`. `Stream` and `ARRAY` are subsets of `Sequence`. If we allow single-row selections, we should have a separate type for that (although Joe disagrees, and he and I have already argued about this ad nauseum). `Variable` is not a type; all variables have type `RQL`. `FUNC (arity 1)`, `FUNC (arity 2)`, etc. and `DB` can't be implicitly converted to anything. Unless I'm missing something, all `FUNC`s take and return `RQL`, and only `RQL` can be bound to variables. This is fine for now. In fact, we get terrible performance if `Stream` can be bound to a variable or passed to a function, so this is a good thing. We should document all this stuff about the type system somewhere.
+
+**mlucy**: Here's the "type" system in my head (where `-->` means "decays to"):
+```
+DB
+Func
+Table --> Multi_Selection --> Stream --> Sequence
+Array -------------------------------/
+Num
+Str
+Single_Selection --> Obj
+Bool
+Null
+```
+
+This is a little different from a real static type system, though, because we have functions which can return any of a set of types.  For example, `r.js` returns (Array | Num | Str | Obj | Bool | Null) (i.e. the JSON types).  Some functions take only a restricted subset of that, though (e.g. `r.merge`).  Some of these constraints we can check at compile-time, and some we can only check at run-time.
 
 ## Feedback from Etienne
 
@@ -517,5 +548,9 @@ We've developed an ad hoc type system; let's be a bit more formal about it. So f
 
     ### Joe Response
     This seems like a bit of the confusion that stems from Tim's comment about where write queries go.
+    ### Mlucy Response
+    The way this works right now is that foreach executes the write queries, and then adds up all the errors into one big object and returns that.
 
 * Would it be possible to bind a function and use it inside javascript code?
+
+**mlucy**: This sounds hard with our current architecture.
