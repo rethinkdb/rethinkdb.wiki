@@ -128,15 +128,25 @@ message Datum {
 // Or a function that takes a table and a primary key of any RQL datatype, then
 // retrieves the entry with that primary key:
 //   Table, RQL -> OBJECT
+// Also, some Data are marked as [LIT], meaning that they must be provided
+// literally.  E.g. `LIT(STR)` means you must provide a literal string datum
+// rather than a term that evaluates to a string.
 message Term {
     enum TermType {
         // A RQL datum, stored in `datum` below.
         DATUM        = 1;
 
+        // Special: Evaluate the terms in [args] and make an array out of the
+        // resulting data.
+        MAKE_ARRAY   = 2;
+        // Special: Evaluate the terms in [optargs] and make an object out of
+        // the resulting data.
+        MAKE_OBJ     = 2;
+
         // * Compound types
         // Takes a variable name and returns a reference to that variable.
         // http://www.rethinkdb.com/api/#js:control_structures-letvar
-        VAR          = 10; // STR -> Variable
+        VAR          = 10; // LIT(STR) -> Variable
         // Takes some javascript code and executes it.
         // http://www.rethinkdb.com/api/#js:control_structures-js
         JAVASCRIPT   = 12; // STR -> DATUM
@@ -158,7 +168,7 @@ message Term {
         // Gets a single element from a table by its primary key.
         // http://www.rethinkdb.com/api/#js:selecting_data-get
         GET_BY_KEY = 17; // Table, STR -> DATUM
-                         // Optargs: attribute (STR)
+                         // Optargs: attribute (LIT(STR))
 
         // Simple DATUM Ops
         // http://www.rethinkdb.com/api/#js:json_operators-eq
@@ -265,7 +275,7 @@ message Term {
         // An inner-join that does an equality comparison on two attributes.
         // http://www.rethinkdb.com/api/#js:joins-eqJoin
         EQ_JOIN            = 52; // Sequence, Sequence -> Sequence
-                                 // Optargs: left_attr (STR), right_attr (STR)
+                                 // Optargs: left_attr (LIT(STR)), right_attr (LIT(STR))
 
         // * Conversion Ops
         // Converts any sequence to an array.  This forces the whole thing into memory.
@@ -378,7 +388,7 @@ message Term {
         //                               }];
         //                     }];
         //           }];
-        FUNC = 70; // ARRAY, Term -> ARRAY -> Term
+        FUNC = 70; // ARRAY(LIT(STR)), Term -> ARRAY -> Term
 
         // * Query Ops
         // [CONTINUE] is sent after getting back [SUCCESS_PARTIAL] to get more
@@ -449,7 +459,6 @@ message Term {
 //     response = [Datum { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
 //     backtrace = [Frame { type = POS; pos = 0; }, Frame { type = POS; pos = 0; }];
 //   }
-
 ```
 
 ## Bill's Feedback
