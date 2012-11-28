@@ -118,7 +118,9 @@ Since this *will* become more and more important as the language develops, havin
 
 Also, ideally, we'd be able to actually implement this as a series of rewrite rules (though we may choose to actually write down executable rules in C++ for simplicity).
 
-Also, another note: I think we should drop to_array and have a CAST term that casts any type to any other type. We can then choose internally which casts to implement. We should also add a matching TYPEOF term.
+**mlucy**: So, spec-wise, just like what we have now but we give some of the operations (ones that aren't "built-in") higher numbers?
+
+~~Also, another note: I think we should drop to_array and have a CAST term that casts any type to any other type. We can then choose internally which casts to implement. We should also add a matching TYPEOF term.~~
 
 
 ## Feedback from flipchart
