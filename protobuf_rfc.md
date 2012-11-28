@@ -181,7 +181,13 @@ The main difference is that functions are represented as strings, which I have t
 * It's less efficient on the wire -- "grouped_map_reduce" is several times as long as 49.
 * Clients will have to maintain a list of functions anyway.  Say I write `r.branch(...)`; the client has to have defined a function branch there.  Since the clients have to maintain a list anyway, we might as well put it in the protobuf spec and have it be canonical/efficient.
 
+    **flipchart**: I get the efficiency point (although I feel it might be a little overboard). However my point about versioning changes remains: if you add an additional Term type (which changes the TermType enum) will it result in a version number bump? 
+
 (Also, on a naming-things level, I would prefer "Term" or "Operator" over "Function" because "Function" to me implies a set of rules (e.g. that all its arguments are evaluated) that we don't necessarily follow (e.g. with `all` or `any`).
+
+**flipchart**: Perhaps instead of "Term" you might consider "Expression". "Term" makes me think in the mathematical sense (where terms are numbers separated by addition and subtraction operations). 
+
+Just on the rules of evaluation: Does it matter? When querying without side effects, it shouldn't matter if the expressions are evaluated or not. However, either way (either function or Term) there should be documented rules around what is executed to avoid surprises, especially when there are side effects involved.
 
 ---
 
