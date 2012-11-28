@@ -282,9 +282,6 @@ message Term {
         CAST   = 53; // DATUM, STR -> DTUM
         // Returns the named type of a datum (e.g. TYPEOF(true) = "bool")
         TYPEOF = 4; // DATUM -> STR
-        // Converts any sequence to an array.  This forces the whole thing into memory.
-        // http://www.rethinkdb.com/api/#js:sequence_conversion-streamtoarray
-        TO_ARRAY = 53; // Sequence -> ARRAY
 
         // * Write Ops (the OBJECTs contain data about number of errors etc.)
         // Updates all the rows in a selection.  Calls its FUNC with the row
