@@ -141,7 +141,7 @@ message Term {
         MAKE_ARRAY   = 2;
         // Special: Evaluate the terms in [optargs] and make an object out of
         // the resulting data.
-        MAKE_OBJ     = 2;
+        MAKE_OBJ     = 3;
 
         // * Compound types
         // Takes a variable name and returns a reference to that variable.
@@ -277,7 +277,11 @@ message Term {
         EQ_JOIN            = 52; // Sequence, Sequence -> Sequence
                                  // Optargs: left_attr (LIT(STR)), right_attr (LIT(STR))
 
-        // * Conversion Ops
+        // * Type Ops
+        // Casts a datum to a named type (e.g. "bool").
+        CAST   = 53; // DATUM, STR -> DTUM
+        // Returns the named type of a datum (e.g. TYPEOF(true) = "bool")
+        TYPEOF = 4; // DATUM -> STR
         // Converts any sequence to an array.  This forces the whole thing into memory.
         // http://www.rethinkdb.com/api/#js:sequence_conversion-streamtoarray
         TO_ARRAY = 53; // Sequence -> ARRAY
