@@ -279,7 +279,7 @@ message Term {
 
         // * Type Ops
         // Casts a datum to a named type (e.g. "bool").
-        CAST   = 53; // DATUM, STR -> DTUM
+        CAST   = 53; // DATUM, STR -> DATUM
         // Returns the named type of a datum (e.g. TYPEOF(true) = "bool")
         TYPEOF = 4; // DATUM -> STR
 
