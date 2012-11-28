@@ -127,8 +127,13 @@ Also, ideally, we'd be able to actually implement this as a series of rewrite ru
 
 I have a couple of questions on the versioning: 
 * Will a release of RethinkDB support multiple versions of the RQL proto spec?
+
+**mlucy**: Perhaps in the future once we have customers who might depend on it.  Right now, no, the old spec will just be dumped immediately.  (This will be a painful transition, which is why we're doing it early.)
+
 * (If so) When will a version of the spec be deprecated and removed?
 * Could we get some sort of call to determine if a RethinkDB server supports a version of the spec, so that it can be reported to the user if it is not supported
+
+**mlucy**: The idea is that when the client first identifies with the server, it sends a magic number from the `Version` enum.  If the server doesn't support that version, then it will send back an error.
 
 I really like the new spec (especially compared to the previous one). I like that the recursion has been simplified to just 2 messages. However, I do feel like the [Term] message is playing a dual role, which might be confusing, but more so it just feels a bit off. I might be out of line on the below, but I thought I'd include it anyway to see what your thoughts are. I have put together a modified version of the spec which is centered around function calls. 
 
@@ -168,6 +173,17 @@ message Function {
     repeated Argument args = 2;
 }
 ```
+
+### Mlucy's Feedback
+This feels very similar to me.
+
+The main difference is that functions are represented as strings, which I have two problems with:
+* It's less efficient on the wire -- "grouped_map_reduce" is several times as long as 49.
+* Clients will have to maintain a list of functions anyway.  Say I write `r.branch(...)`; the client has to have defined a function branch there.  Since the clients have to maintain a list anyway, we might as well put it in the protobuf spec and have it be canonical/efficient.
+
+(Also, on a naming-things level, I would prefer "Term" or "Operator" over "Function" because "Function" to me implies a set of rules (e.g. that all its arguments are evaluated) that we don't necessarily follow (e.g. with `all` or `any`).
+
+---
 
 An example using the spec from above:
 
@@ -259,6 +275,8 @@ Function {
 ```
 
 To me, the spec looked quite LISPy, below is what the above looks like in LISP notation. I do feel like this could even be a replacement for protobuf.
+
+**mlucy**: We've talked a little internally about dropping protobufs entirely (the main alternative we discussed was JSON).  We eventually decided not to just because it's efficient on the wire and there are good protobuf libraries for most languages.
 
 ```c
 (insert // Function.name = insert
