@@ -22,15 +22,26 @@
 // This enum contains the magic numbers for your version.  See **THE HIGH-LEVEL
 // VIEW** for what to do with it.
 enum Version {
-    V0_1 = 0xaf61ba36;
+    V0_1 = 0x3f61ba36;
 };
 
-// You send a Query with a [Term] to evaluate and a unique-per-connection token.
+// You send one of:
+// * A [START] query with a [Term] to evaluate and a unique-per-connection token.
+// * A [CONTINUE] query with the same token as a [START] query that returned
+//   [SUCCESS_PARTIAL] in its [Response].
+// * A [STOP] query with the same token as a [START] query that you want to stop.
 message Query {
+    enum QueryType {
+        START    = 1; // Start a new query.
+        CONTINUE = 2; // Continue a query that returned [SUCCESS_PARTIAL]
+                      // (see [Response]).
+        STOP     = 3; // Stop a query partway through executing.
+    };
+    required QueryType type = 1;
     // A [Term] is how we represent the operations we want a query to perform.
-    required Term query = 1;
-    required uint64 token = 2;
-    option bool noreply = 3 [default = false]; // CURRENTLY IGNORED, NO SERVER SUPPORT
+    optional Term query = 2; // only present when [type] = [START]
+    required uint64 token = 3;
+    optional bool noreply = 4 [default = false]; // CURRENTLY IGNORED, NO SERVER SUPPORT
 };
 
 // You get back a response with the same [token] as your query.
@@ -40,27 +51,25 @@ message Response {
         SUCCESS_ATOM     = 1; // Query returned a single RQL datatype.
         SUCCESS_SEQUENCE = 2; // Query returned a sequence of RQL datatypes.
         SUCCESS_PARTIAL  = 3; // Query returned a partial sequence of RQL
-                              // datatypes.  If you send a query with the [Term]
-                              // [CONTINUE] and the same token as this
-                              // response, you will get more of the sequence.
-                              // Keep sending [CONTINUE] until you get back
-                              // [SUCCESS_SEQUENCE].
+                              // datatypes.  If you send a [CONTINUE] query with
+                              // the same token as this response, you will get
+                              // more of the sequence.  Keep sending [CONTINUE]
+                              // queries until you get back [SUCCESS_SEQUENCE].
 
         // These response types indicate failure.
         CLIENT_ERROR  = 16; // Means the client is buggy.  An example is if the
                             // client sends a malformed protobuf, or tries to
                             // send [CONTINUE] for an unknown token.
-        TYPE_ERROR    = 17; // Means the query failed during type checking.  An
-                            // example is if you try to call [pick] on a table;
-                            // [pick] only acts on objects, so that can never be
-                            // correct.
+        COMPILE_ERROR = 17; // Means the query failed during parsing or type
+                            // checking.  For example, if you pass too many
+                            // arguments to a function.
         RUNTIME_ERROR = 18; // Means the query failed at runtime.  An example is
                             // if you add together two values from a table, but
                             // they turn out at runtime to be booleans rather
                             // than numbers.
     };
     required ResponseType type = 1;
-    required uint64 token = 2;
+    required uint64 token = 2; // Indicates what [Query] this response corresponds to.
 
     // [response] contains 1 RQL datum if [type] is [SUCCESS_ATOM], or many RQL
     // data if [type] is [SUCCESS_SEQUENCE] or [SUCCESS_PARTIAL].  It contains 1
@@ -99,15 +108,15 @@ message Datum {
         R_ARRAY  = 5;
         R_OBJECT = 6;
     };
-    required DatumType type      = 1;
-    optional bool r_bool        = 2;
-    optional double r_num       = 3;
-    optional string r_str       = 4;
+    required DatumType type = 1;
+    optional bool r_bool = 2;
+    optional double r_num = 3;
+    optional string r_str = 4;
 
-    repeated Datum r_array       = 5;
+    repeated Datum r_array = 5;
     message AssocPair {
         required string key = 1;
-        required Datum val   = 2;
+        required Datum val = 2;
     };
     repeated AssocPair r_object = 6;
 };
@@ -134,234 +143,241 @@ message Datum {
 message Term {
     enum TermType {
         // A RQL datum, stored in `datum` below.
-        DATUM        = 1;
+        DATUM = 1;
 
         // Special: Evaluate the terms in [args] and make an array out of the
         // resulting data.
-        MAKE_ARRAY   = 2;
+        MAKE_ARRAY = 2;
         // Special: Evaluate the terms in [optargs] and make an object out of
         // the resulting data.
-        MAKE_OBJ     = 3;
+        MAKE_OBJ   = 3;
 
         // * Compound types
-        // Takes a variable name and returns a reference to that variable.
+        // Takes an integer representing a variable and returns the value stored
+        // in that variable.  It's the responsibility of the client to translate
+        // from their local representation of a variable to a unique integer for
+        // that variable.  (We do it this way instead of letting clients provide
+        // variable names as strings to discourage variable-capturing client
+        // libraries, and because it's more efficient on the wire.)
         // http://www.rethinkdb.com/api/#js:control_structures-letvar
-        VAR          = 10; // LIT(STR) -> Variable
+        VAR          = 10; // LIT(NUM) -> Datum
         // Takes some javascript code and executes it.
         // http://www.rethinkdb.com/api/#js:control_structures-js
-        JAVASCRIPT   = 12; // STR -> DATUM
+        JAVASCRIPT   = 11; // STR -> DATUM
         // Takes a string and throws an error with that message.
         // http://www.rethinkdb.com/api/#js:control_structures-error
-        ERROR        = 13; // STR -> <throws an error>
+        ERROR        = 12; // STR -> <throws an error>
         // Takes nothing and returns a reference to the implicit variable.
         // http://www.rethinkdb.com/api/#js:writing_data-update (second example, the `r`)
-        IMPLICIT_VAR = 14; // -> Variable
+        IMPLICIT_VAR = 13; // -> Variable
 
         // * Data Operators
         // Returns a reference to a database.
         // http://www.rethinkdb.com/api/#js:selecting_data-db
-        DB         = 15; // STR -> DB
+        DB    = 14; // STR -> DB
         // Returns a reference to a table.
         // http://www.rethinkdb.com/api/#js:selecting_data-table
-        TABLE      = 16; // STR, DB -> Table
+        TABLE = 15; // STR, DB -> Table
                          // Optargs: use_outdated (BOOL)
         // Gets a single element from a table by its primary key.
         // http://www.rethinkdb.com/api/#js:selecting_data-get
-        GET_BY_KEY = 17; // Table, STR -> DATUM
-                         // Optargs: attribute (LIT(STR))
+        GET   = 16; // Table, STR -> DATUM
+                    // Optargs: attribute (LIT(STR))
 
         // Simple DATUM Ops
         // http://www.rethinkdb.com/api/#js:json_operators-eq
-        EQ  = 18; // DATUM... -> BOOL
+        EQ  = 17; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-ne
-        NE  = 19; // DATUM... -> BOOL
+        NE  = 18; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-lt
-        LT  = 20; // DATUM... -> BOOL
+        LT  = 19; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-le
-        LE  = 21; // DATUM... -> BOOL
+        LE  = 20; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-gt
-        GT  = 22; // DATUM... -> BOOL
+        GT  = 21; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-ge
-        GE  = 23; // DATUM... -> BOOL
+        GE  = 22; // DATUM... -> BOOL
         // http://www.rethinkdb.com/api/#js:json_operators-not
-        NOT = 24; // BOOL -> BOOL
+        NOT = 23; // BOOL -> BOOL
         // ADD can either add two numbers or concatenate two arrays.
         // http://www.rethinkdb.com/api/#js:json_operators-add
-        ADD = 25; // ARRAY... -> ARRAY
+        ADD = 24; // ARRAY... -> ARRAY
                   // NUM... -> NUM
         // http://www.rethinkdb.com/api/#js:json_operators-sub
-        SUB = 26; // NUM... -> NUM
+        SUB = 25; // NUM... -> NUM
         // http://www.rethinkdb.com/api/#js:json_operators-mul
-        MUL = 27; // NUM... -> NUM
+        MUL = 26; // NUM... -> NUM
         // http://www.rethinkdb.com/api/#js:json_operators-div
-        DIV = 28; // NUM... -> NUM
+        DIV = 27; // NUM... -> NUM
         // http://www.rethinkdb.com/api/#js:json_operators-mod
-        MOD = 29; // NUM, NUM -> NUM
+        MOD = 28; // NUM, NUM -> NUM
 
         // DATUM Array Ops
         // Append a single element to the end of an array (like `snoc`).
         // http://www.rethinkdb.com/api/#js:document_manipulation-append
-        APPEND = 30; // ARRAY, DATUM -> ARRAY
+        APPEND = 29; // ARRAY, DATUM -> ARRAY
         // http://www.rethinkdb.com/api/#js:transformations-slice
-        SLICE  = 31; // Sequence -> Sequence
+        SLICE  = 30; // Sequence -> Sequence
                      // Optargs: left_extent (NUM), right_extent (NUM)
 
-        // DATUM Object Ops
-        // Get a particular attribute out of an object.
+        // Stream/Object Ops
+        // Get a particular attribute out of an object, or map that over a
+        // sequence.
         // http://www.rethinkdb.com/api/#js:document_manipulation-getattr
-        GETATTR  = 32; // OBJECT, STR -> DATUM
-        // Check whether an object contains a particular attribute.
+        GETATTR  = 31; // OBJECT, STR -> DATUM
+        // Check whether an object contains all of a set of attributes, or map
+        // that over a sequence.
         // http://www.rethinkdb.com/api/#js:document_manipulation-contains
-        CONTAINS = 33; // OBJECT, STR -> BOOL
-        // Get a subset of an object by selecting some attributes to preserve.
+        CONTAINS = 32; // OBJECT, STR... -> BOOL
+        // Get a subset of an object by selecting some attributes to preserve,
+        // or map that over a sequence.  (Both pick and pluck, polymorphic.)
         // http://www.rethinkdb.com/api/#js:document_manipulation-pick
-        PICK     = 34; // OBJECT, STR... -> OBJECT
-        // Get a subset of an object by selecting some attributes to discard.
+        // http://www.rethinkdb.com/api/#js:transformations-pluck
+        PLUCK    = 33; // Sequence, STR... -> Sequence
+        // Get a subset of an object by selecting some attributes to discard, or
+        // map that over a sequence.  (Both unpick and without, polymorphic.)
         // http://www.rethinkdb.com/api/#js:document_manipulation-unpick
-        UNPICK   = 35; // OBJECT, STR... -> OBJECT
-        // Merge two objects (right-preferential).
+        // http://www.rethinkdb.com/api/#js:transformations-without
+        WITHOUT  = 34; // Sequence, STR... -> Sequence
+        // Merge two objects (right-preferential), or merge all objects in a
+        // sequence left-to-right.
         // http://www.rethinkdb.com/api/#js:document_manipulation-merge
-        MERGE    = 36; // OBJECT, OBJECT -> OBJECT
+        MERGE    = 35; // OBJECT, OBJECT -> OBJECT
 
         // Sequence Ops
-        // Map [PICK] over a sequence.
-        // http://www.rethinkdb.com/api/#js:transformations-pluck
-        PLUCK              = 37; // Sequence, STR... -> Sequence
-        // Map [UNPICK] over a sequence.
-        // http://www.rethinkdb.com/api/#js:transformations-without
-        WITHOUT            = 38; // Sequence, STR... -> Sequence
         // Get all elements of a sequence between two values.
         // http://www.rethinkdb.com/api/#js:selecting_data-between
-        BETWEEN            = 39; // Sequence -> Sequence
+        BETWEEN   = 36; // Sequence -> Sequence
                                  // Optargs: left_bound (DATUM), right_bound (DATUM)
         // http://www.rethinkdb.com/api/#js:aggregation-reduce
-        REDUCE             = 40; // Sequence, DATUM, FUNC (arity 2) -> DATUM
+        REDUCE    = 37; // Sequence, DATUM, FUNC (arity 2) -> DATUM
         // http://www.rethinkdb.com/api/#js:transformations-map
-        MAP                = 41; // Sequence, FUNC (arity 1) -> Sequence
+        MAP       = 38; // Sequence, FUNC (arity 1) -> Sequence
         // http://www.rethinkdb.com/api/#js:selecting_data-filter
-        FILTER             = 42; // Sequence, FUNC (arity 1) -> Sequence
+        FILTER    = 39; // Sequence, FUNC (arity 1) -> Sequence
         // Map a function over a sequence and then concatenate the results together.
         // http://www.rethinkdb.com/api/#js:transformations-concatMap
-        CONCATMAP          = 43; // Sequence, FUNC (arity 1) -> Sequence
+        CONCATMAP = 40; // Sequence, FUNC (arity 1) -> Sequence
         // Order a sequence based on one or more attributes.
         // http://www.rethinkdb.com/api/#js:transformations-orderby
-        ORDERBY            = 44; // Sequence, ARRAY -> Sequence
+        ORDERBY   = 41; // Sequence, ARRAY -> Sequence
         // Get all distinct elements of a sequence (like `uniq`).
         // http://www.rethinkdb.com/api/#js:aggregation-distinct
-        DISTINCT           = 45; // Sequence -> Sequence
+        DISTINCT  = 42; // Sequence -> Sequence
         // Count the number of elements in a sequence.
         // http://www.rethinkdb.com/api/#js:aggregation-count
-        COUNT              = 46; // Sequence -> NUM
+        COUNT     = 43; // Sequence -> NUM
         // Take the union of two sequences (preserves duplicate elements!).
         // http://www.rethinkdb.com/api/#js:transformations-union
-        UNION              = 47; // Sequence... -> Sequence
+        UNION     = 44; // Sequence... -> Sequence
         // Get the Nth element of a sequence.
         // http://www.rethinkdb.com/api/#js:transformations-nth
-        NTH                = 48; // Sequence, NUM -> DATUM
+        NTH       = 45; // Sequence, NUM -> DATUM
         // Takes a sequence, and three functions:
         // - A function to group the sequence by.
         // - A function to map over the groups.
         // - A reduction to apply to each of the groups.
         // http://www.rethinkdb.com/api/#js:transformations-nth
-        GROUPED_MAP_REDUCE = 49; // Sequence, FUNC (arity 1), FUNC (arity 1),
+        GROUPED_MAP_REDUCE = 46; // Sequence, FUNC (arity 1), FUNC (arity 1),
                                  // FUNC (arity 2) -> OBJECT
         // Groups a sequence by one or more attributes, and then applies a reduction.
         // http://www.rethinkdb.com/api/#js:aggregation-groupby
-        GROUPBY            = 54; // Sequence, ARRAY, FUNC (arity 2) -> OBJECT
+        GROUPBY            = 47; // Sequence, ARRAY, FUNC (arity 2) -> OBJECT
         // http://www.rethinkdb.com/api/#js:joins-inner
-        INNER_JOIN         = 50; // Sequence, Sequence, FUNC (arity 2) -> Sequence
+        INNER_JOIN         = 48; // Sequence, Sequence, FUNC (arity 2) -> Sequence
         // http://www.rethinkdb.com/api/#js:joins-outer
-        OUTER_JOIN         = 51; // Sequence, Sequence, FUNC (arity 2) -> Sequence
+        OUTER_JOIN         = 49; // Sequence, Sequence, FUNC (arity 2) -> Sequence
         // An inner-join that does an equality comparison on two attributes.
         // http://www.rethinkdb.com/api/#js:joins-eqJoin
-        EQ_JOIN            = 52; // Sequence, Sequence -> Sequence
+        EQ_JOIN            = 50; // Sequence, Sequence -> Sequence
                                  // Optargs: left_attr (LIT(STR)), right_attr (LIT(STR))
 
         // * Type Ops
-        // Casts a datum to a named type (e.g. "bool").
-        CAST   = 53; // DATUM, STR -> DATUM
+        // Coerces a datum to a named type (e.g. "bool").
+        // If you previously used `stream_to_array`, you should use this instead
+        // with the type "array".
+        COERCE = 51; // Anything, STR -> Anything
         // Returns the named type of a datum (e.g. TYPEOF(true) = "bool")
-        TYPEOF = 4; // DATUM -> STR
+        TYPEOF = 52; // DATUM -> STR
 
         // * Write Ops (the OBJECTs contain data about number of errors etc.)
         // Updates all the rows in a selection.  Calls its FUNC with the row
         // to be updated, and then merges the result of that call.
         // http://www.rethinkdb.com/api/#js:writing_data-update
-        UPDATE   = 55; // Selection, FUNC (arity 1) -> OBJECT
+        UPDATE   = 53; // Selection, FUNC (arity 1) -> OBJECT
         // Deletes all the rows in a selection.
         // http://www.rethinkdb.com/api/#js:writing_data-delete
-        DELETE   = 56; // Selection -> OBJECT
+        DELETE   = 54; // Selection -> OBJECT
         // Replaces all the rows in a selection.  Calls its FUNC with the row
         // to be replaced, and then discards it and stores the result of that
         // call.
         // http://www.rethinkdb.com/api/#js:writing_data-replace
-        REPLACE  = 57; // Selection, FUNC (arity 1) -> OBJECT
+        REPLACE  = 55; // Selection, FUNC (arity 1) -> OBJECT
         // Inserts into a table.  If `upsert` is true, overwrites entries with
         // the same primary key (otherwise errors).
         // http://www.rethinkdb.com/api/#js:writing_data-insert
-        INSERT   = 58; // Table, Sequence -> OBJECT
+        INSERT   = 56; // Table, Sequence -> OBJECT
                        // Optargs: upsert (BOOL)
 
         // * Administrative OPs
         // Creates a database with a particular name.
         // http://www.rethinkdb.com/api/#js:manipulating_databases-db_create
-        DB_CREATE    = 60; // STR -> OBJECT
+        DB_CREATE    = 57; // STR -> OBJECT
         // Drops a database with a particular name.
         // http://www.rethinkdb.com/api/#js:manipulating_databases-db_drop
-        DB_DROP      = 61; // STR -> OBJECT
+        DB_DROP      = 58; // STR -> OBJECT
         // Lists all the databases by name.  (Takes no arguments)
         // http://www.rethinkdb.com/api/#js:manipulating_databases-db_list
-        DB_LIST      = 62; // -> ARRAY
+        DB_LIST      = 59; // -> ARRAY
         // Creates a table with a particular name in a particular database.
         // http://www.rethinkdb.com/api/#js:manipulating_tables-table_create
-        TABLE_CREATE = 63; // DB, STR -> OBJECT
+        TABLE_CREATE = 60; // DB, STR -> OBJECT
                            // Optargs: datacenter (STR), primary_key (STR),
                            //          cache_size (NUM)
         // Drops a table with a particular name from a particular database.
         // http://www.rethinkdb.com/api/#js:manipulating_tables-table_drop
-        TABLE_DROP   = 64; // DB, STR -> OBJECT
+        TABLE_DROP   = 61; // DB, STR -> OBJECT
         // Lists all the tables in a particular database.
         // http://www.rethinkdb.com/api/#js:manipulating_tables-table_list
-        TABLE_LIST   = 65; // DB -> ARRAY
+        TABLE_LIST   = 62; // DB -> ARRAY
 
         // * Control Operators
-        // Binds some variables to [Term]s and executes its body with them in scope.
-        // For example, the OBJECT might be `{:x => 1}`.
-        // http://www.rethinkdb.com/api/#js:control_structures-let
-        LET    = 66; // OBJECT, Term -> Term
-                     // ^^^^^^ Variable bindings
+        // Calls a function on data.
+        FUNCALL = 63; // FUNC, DATUM... -> DATUM
+        // Calls an arity 1 function on one datum.
+        DO      = 64; // DATUM, FUNC -> DATUM
         // Executes its first argument, and returns its second argument if it
         // got [true] or its third argument if it got [false] (like an `if`
         // statement).
         // http://www.rethinkdb.com/api/#js:control_structures-branch
-        BRANCH = 67; // BOOL, Term, Term -> Term
+        BRANCH  = 65; // BOOL, Term, Term -> Term
         // Returns true if any of its arguments returns true (short-circuits).
         // (Like `or` in most languages.)
         // http://www.rethinkdb.com/api/#js:json_operators-or
-        ANY    = 68; // BOOL... -> BOOL (short-circuits like [or])
+        ANY     = 66; // BOOL... -> BOOL (short-circuits like [or])
         // Returns true if all of its arguments return true (short-circuits).
         // (Like `and` in most languages.)
         // http://www.rethinkdb.com/api/#js:json_operators-and
-        ALL    = 69; // BOOL... -> BOOL (short-circuits like [and])
+        ALL     = 67; // BOOL... -> BOOL (short-circuits like [and])
         // Iterates over all the entries in a sequence, and executes 1 or more
         // write ops.  Calls its FUNC with each entry in the sequence and
         // executes the array of terms that FUNC returns.
         // http://www.rethinkdb.com/api/#js:control_structures-foreach
-        FOREACH  = 59; // Sequence, FUNC (arity 1) -> OBJECT
-                       //           ^^^^^^ should return an array of write terms
+        FOREACH = 68; // Sequence, FUNC (arity 1) -> OBJECT
+                       //           ^^^^ should return an array of write terms
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////// Special Terms
 ////////////////////////////////////////////////////////////////////////////////
 
-        // An anonymous function.  Takes an array of strings representing
-        // variable names, and a [Term] to execute with those in scope.  Returns
-        // a function that may be passed an array of arguments, then executes
-        // the Term with those bound to the variable names.
-        // The user will never construct this directly.  We use it internally
-        // for things like `map` which take a function.  The "arity" of a [FUNC]
-        // is the number of arguments it takes.
-        // For example, here's what `_X_.map{|x| x+1}` turns into:
+        // An anonymous function.  Takes an array of numbers representing
+        // variables (see [VAR] above), and a [Term] to execute with those in
+        // scope.  Returns a function that may be passed an array of arguments,
+        // then executes the Term with those bound to the variable names.  The
+        // user will never construct this directly.  We use it internally for
+        // things like `map` which take a function.  The "arity" of a [FUNC] is
+        // the number of arguments it takes.
+        // For example, here's what `_X_.map{|x| x+2}` turns into:
         // Term {
         //   type = MAP;
         //   args = [_X_,
@@ -371,7 +387,7 @@ message Term {
         //                       type = DATUM;
         //                       datum = Datum {
         //                         type = R_ARRAY;
-        //                         r_array = [Datum { type = R_STR; r_str = "x_001"; }];
+        //                         r_array = [Datum { type = R_NUM; r_num = 1; }];
         //                       };
         //                     },
         //                     Term {
@@ -380,38 +396,32 @@ message Term {
         //                                 type = VAR;
         //                                 args = [Term {
         //                                           type = DATUM;
-        //                                           datum = Datum { type = R_STR; r_str = "x_001"};
+        //                                           datum = Datum { type = R_NUM; r_num = 1};
         //                                         }];
         //                               },
         //                               Term {
         //                                 type = DATUM;
-        //                                 datum = Datum { type = R_NUM; r_num = 1; };
+        //                                 datum = Datum { type = R_NUM; r_num = 2; };
         //                               }];
         //                     }];
         //           }];
-        FUNC = 70; // ARRAY(LIT(STR)), Term -> ARRAY -> Term
-
-        // * Query Ops
-        // [CONTINUE] is sent after getting back [SUCCESS_PARTIAL] to get more
-        // of the stream.
-        CONTINUE = 71; // Send with the token of the query to continue.
-        // [STOP] may be sent to stop a query that is partway through executing.
-        // Usually sent after [SUCCESS_PARTIAL] if you decide you don't want
-        // more data.
-        STOP     = 72; // Send with the token of the query to stop.
+        FUNC = 69; // ARRAY(LIT(NUM)), Term -> ARRAY -> Term
     };
     required TermType type = 1;
 
     // This is only used when type is DATUM.
-    optional Datum datum;
+    optional Datum datum = 2;
 
-    repeated Term args = 7; // Holds the positional arguments of the query.
+    repeated Term args = 3; // Holds the positional arguments of the query.
     message AssocPair {
         required string key = 1;
-        required Term val   = 2;
+        required Term val = 2;
     };
-    repeated AssocPair optargs = 8; // Holds the optional arguments of the query.
-    // (Note that the order of the optional arguments doesn't matter; think of a Hash.)
+    repeated AssocPair optargs = 4; // Holds the optional arguments of the query.
+    // (Note that the order of the optional arguments doesn't matter; think of a
+    // Hash.)
+
+    extensions 10000 to 20000;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -460,4 +470,5 @@ message Term {
 //     response = [Datum { type = R_STR; r_str = "The table `tbl` doesn't exist!"; }];
 //     backtrace = [Frame { type = POS; pos = 0; }, Frame { type = POS; pos = 0; }];
 //   }
+
 ```
