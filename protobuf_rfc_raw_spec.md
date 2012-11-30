@@ -342,10 +342,8 @@ message Term {
         TABLE_LIST   = 62; // DB -> ARRAY
 
         // * Control Operators
-        // Calls a function on data.
-        FUNCALL = 63; // FUNC, DATUM... -> DATUM
-        // Calls an arity 1 function on one datum.
-        DO      = 64; // DATUM, FUNC -> DATUM
+        // Calls a function on data              
+        FUNCALL  = 64; // FUNC, DATUM... -> DATUM
         // Executes its first argument, and returns its second argument if it
         // got [true] or its third argument if it got [false] (like an `if`
         // statement).
