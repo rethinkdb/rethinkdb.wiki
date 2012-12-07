@@ -1,4 +1,4 @@
-Welcome to the rethinkdb wiki!
+Welcome to the RethinkDB wiki!
 
 ## Resources ##
 * [[http://www.rethinkdb.com/]] -- homepage
