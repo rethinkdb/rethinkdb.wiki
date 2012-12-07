@@ -2,7 +2,7 @@ Welcome to the RethinkDB wiki!
 
 ## Resources ##
 * [[http://www.rethinkdb.com/]] -- homepage
-* [[Community contributions]]
+* [[Community contributions]] -- integration with web frameworks, community client drivers, portability and administration scripts, etc.
 
 ## Development ##
 * [[1.3-release]] -- progress for upcoming release
