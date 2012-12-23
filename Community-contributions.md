@@ -8,6 +8,9 @@
 * C client -- [[https://github.com/unbit/librethinkdb]]
 * Go client -- [[https://github.com/christopherhesse/rethinkgo]]
 
+## ORM layers ##
+* Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
+
 ## Administration ##
 * Managing RethinkDB ports with iptables -- [[https://gist.github.com/4233177]]
 
