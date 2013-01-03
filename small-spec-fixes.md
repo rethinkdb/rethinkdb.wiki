@@ -1,4 +1,5 @@
 We need a formal type hierarchy and specify it in the protobuf. These are the types I'm aware of:
+```
 Anything
   Database
   Function
@@ -15,6 +16,7 @@ Anything
       Selection
         Table
     Array
+```
 
 There are a few cases where it seems we specify Array where Sequence would be more correct
 
