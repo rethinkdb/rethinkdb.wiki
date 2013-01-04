@@ -29,3 +29,5 @@ Can we consider making FUNC variatic rather than taking an array of arguments?
 The discussion petered out but we seemed to have settled on making the base in reduce optional.
 
 Is slice inclusive in the right extent?
+
+Should orderby take an arbitrary function? The `r.asc` and `r.dsc` wrappers can return a comparison function given an attribute and the driver can automatically wrap string arguments with `r.asc`
