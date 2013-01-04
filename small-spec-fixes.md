@@ -27,3 +27,5 @@ Insert currently takes an array of rows to insert (this is quite possibly one of
 Can we consider making FUNC variatic rather than taking an array of arguments?
 
 The discussion petered out but we seemed to have settled on making the base in reduce optional.
+
+Is slice inclusive in the right extent?
