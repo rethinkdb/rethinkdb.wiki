@@ -24,3 +24,4 @@ Insert currently takes an array of rows to insert (this is quite possibly one of
   Insert is variatic in the number of rows it takes
   Insert is polymorphic, taking either a single row or a sequence of rows to insert
 
+Can we consider making FUNC variatic rather than taking an array of arguments?
