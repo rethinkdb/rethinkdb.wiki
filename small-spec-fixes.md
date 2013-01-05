@@ -25,7 +25,7 @@ Anything
 * Insert currently takes an array of rows to insert (this is quite possibly one of those cases where it should take a Sequence rather than an array). We may wish to change that to one of two other options:
   - Insert is variatic in the number of rows it takes
   - Insert is polymorphic, taking either a single row or a sequence of rows to insert
-**mlucy**: Ah, I remember why I did this now.  I think we want INSERT to take a sequence (which might be an array).  This way people can write:
+  - **mlucy**: Ah, I remember why I did this now.  I think we want INSERT to take a sequence (which might be an array).  This way people can write:
 ```ruby
 tbl1.insert(tbl2.filter{...})
 ```
