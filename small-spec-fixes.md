@@ -48,3 +48,42 @@ tbl1.insert(tbl2.filter{...})
 **mlucy**: I think we decided to split this into two functions: ORDERBY, which can only order by a primary key but which is efficient, and SORT, which takes an arbitrary function.
 
  - **wmrowan**: We've been talking about that for a while and so far haven't done it. If we are going to let's just do it now. ORDERBY currently takes a string giving the key for the index to use (currently restricted to just the primary index). Since the whole point of ORDERBY vs. SORT is O(n) performance from using an index I think we should just get rid of the secondary sort feature of ORDERBY. If you then do a SORT that takes advantage of the mostly pre-sorted state of the stream you can get similar behavior with the expected performance of O(n + n m log(m)) where m is the size of common value groupings after the first pass. When using the primary key m will be 1 since primary keys must be unique. The other complication here is that our secondary indices are not necessarily based on a field value but on arbitrary functions. How then do we refer to the secondary index to use for the ORDERBY? If we choose not to support secondary indices at all then the argument to ORDERBY becomes completely useless and we should get rid of it (except for maybe an optional flag for ascending or descending). One last option to keep in mind is to simply replace ORDERBY with a SORT function that takes an arbitrary function. The drivers could still support ORDERBY as sugar for SORT by field value. In this case, our purported future optimizer would be responsible for determining that a SORT could be sped up by using an index (primary or otherwise). This is already how our future secondary indicies are suppose to speed up queries in general and neatly gets around the problem of just how one is supposed to refer to an index.
+
+* How do we feel about adding a DEFAULT or CATCH function that replaces any error encountered in evaluating the first argument with the value of the second? We briefly talked about this when discussing the question of missing fields in a filter and while I was assured that this is something we were planning on I have not seen any documentation relating to it. If this is indeed something we want I think we should get the ball rolling now.
+
+## Formal typing spec
+
+The type hierarchy (as seen by users):
+```
+TOP
+  DATUM
+    NULL
+    BOOL
+    NUMBER
+    STRING
+    OBJECT
+    ARRAY
+  SEQUENCE
+    ARRAY
+    TABLE
+  DATABASE
+  FUNC
+```
+Selections are implicit, i.e. the type system is not responsible for enforcing that updates etc. are applied to sequences or objects that come directly from a table. The runtime will throw an error if it is not possible to determine the source table for an update.
+
+Literal arguments are prefixed with a `!` (e.g. `!STRING -> DATABASE`), otherwise we accept any Term that evaluates to that type.
+
+Variable arguments must be last and are postfixed with `...` (e.g. `FUNC, DATUM... -> DATUM`)
+
+FUNC arity is given within parens after the FUNC token (e.g. `FUNC(2), DATUM, DATUM -> DATUM`)
+
+Optional arguments are specified after positional arguments using what is essentially JavaScript (not JSON) object literal notation (e.g. `SEQUENCE, {left:NUMBER, right:NUMBER} -> DATUM`)
+
+Polymorphic functions are specified by multiple lines beginning with `|` for each alternative. e.g.
+```
+| DATUM -> OBJECT
+| SEQUENCE -> OBJECT
+```
+I'm not sure about using a `|` for the first line as well. It's not typical but has nice symmetry to it and clue's the parser into the fact that more options are coming.
+
+And that's basically it. There are really only a few changes in syntax that hopefully are a bit more compact and parse-able than what we had before. Some of the syntactic elements may result in a slight loss of readability but this is compensated for by an improvement in readability that comes from having a less verbose syntax.
