@@ -93,3 +93,6 @@ Polymorphic functions are specified by multiple lines beginning with `|` for eac
 I'm not sure about using a `|` for the first line as well. It's not typical but has nice symmetry to it and clue's the parser into the fact that more options are coming.
 
 And that's basically it. There are really only a few changes in syntax that hopefully are a bit more compact and parse-able than what we had before. Some of the syntactic elements may result in a slight loss of readability but this is compensated for by an improvement in readability that comes from having a less verbose syntax.
+
+### mlucy ###
+I think we should keep track of selections in the type spec.  We do that right now and I think it's really helpful, because users might not know what preserves the selection property.  The rule is that if you have a selection, `filter` and `slice` preserve the selection property.
