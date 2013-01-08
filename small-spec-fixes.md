@@ -41,7 +41,7 @@ tbl1.insert(tbl2.filter{...})
  - **mlucy**: The difference is that with funcall the variable number of arguments is still at the end (i.e. there are no arguments after the variable number of arguments).  I don't know of any language that lets you have a variable number of arguments followed by a final argument, so it seems strange to me.  Also, this convention for both FUNC and FUNCALL lines up with how Common Lisp does it:
 ```lisp
 (setf func (lambda (a b c) (+ a b c))) ; arguments are in a list
-(funcall #'func a b c) ; arguments are not in a list
+(funcall func a b c) ; arguments are not in a list
 ```
 
 * The discussion petered out but we seemed to have settled on making the base in reduce optional.
