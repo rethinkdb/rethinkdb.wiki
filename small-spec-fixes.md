@@ -33,6 +33,8 @@ tbl1.insert(tbl2.filter{...})
 ```
   - **wmrowan** Makes sense. Can it be polymorphic then? The common case (I assume) is inserting a single document so it would be nice to support it directly in the spec.
 
+* SLICE should always take two numbers rather than having them be optional.
+
 * Can we consider making FUNC variatic rather than taking an array of arguments?
 **mlucy**: mild preference for continuing to take an array of arguments, but I don't feel that strongly.  It feels more natural to me, it's what Common Lisp does, and it's slightly easier to implement because we then have the rule that only the last arguments to a function can be of variable number (which is easier to specify for type signatures, and also the way Common Lisp does it).
 
