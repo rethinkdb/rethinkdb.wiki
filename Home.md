@@ -6,7 +6,7 @@ Welcome to the RethinkDB wiki!
 * [[Cloud]] -- information on running RethinkDB in the cloud
 
 ## Development ##
-* [[1.4-release]] -- progress for upcoming release
+* [[1.3-release]] -- progress for upcoming release
 * New protobuf client API spec
   * spec - [[protobuf_rfc_raw_spec]]
   * discussion - [[protobuf_rfc]]
