@@ -98,3 +98,10 @@ And that's basically it. There are really only a few changes in syntax that hope
 
 ### mlucy ###
 I think we should keep track of selections in the type spec.  We do that right now and I think it's really helpful, because users might not know what preserves the selection property.  The rule is that if you have a selection, `filter`, `slice`, and `between` preserve the selection property.
+
+## Functions that bind the implicit var ##
+filter
+map
+concat_map
+update
+replace
