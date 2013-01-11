@@ -59,6 +59,8 @@ tbl1.insert(tbl2.filter{...})
 
 * How do we feel about adding a DEFAULT or CATCH function that replaces any error encountered in evaluating the first argument with the value of the second? We briefly talked about this when discussing the question of missing fields in a filter and while I was assured that this is something we were planning on I have not seen any documentation relating to it. If this is indeed something we want I think we should get the ball rolling now.
 
+* BETWEEN seems poorly defined to me. It takes a sequence and an optional left bound and optional right bound returning "elements of the sequence between two values". That works fine if you have a sequence of primitive values but the main use for this I assume is to get a range of values from a table based on a primary or secondary index. How would I do this under this definition? I could map out just the primary key from the table and then do a between but then I only get the key (not the full rows) and I loose the whole supposed advantage of between, i.e. using the index to efficiently get a range. As is, this is no better than a limited filter.
+
 ## Formal typing spec
 
 The type hierarchy (as seen by users):
