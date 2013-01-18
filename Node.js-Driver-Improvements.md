@@ -66,6 +66,9 @@ What about the callback_all_results? In order of (my) preference:
 
 I'm pretty sure that preserving the behavior of `callback_each_result` and picking any of the above options would not generate confusion.
 
+## Query Debug/Tracing/Logging Representation ##
+
+**Feature:** It could prove to be very useful to be able to log a query in a readable form. Even after we get rid of the minification.
 
 ## Conclusion ##
 
