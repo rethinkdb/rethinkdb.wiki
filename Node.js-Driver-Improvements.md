@@ -35,7 +35,7 @@ The driver should use specific exceptions. Off the top of my head I can think of
 1. ConnectionException: cannot connect/connection closed/timeout
 2. InvalidAPIException: broken/illegal queries
 3. DataAccessException: the query failed while executing
-4. 
+4. ResourceAccessException: similar to query exception, but used for "administrative" operations (database CRUD, table CRUD, index CRUD, etc.)
 
 ## Query execution ##
 
