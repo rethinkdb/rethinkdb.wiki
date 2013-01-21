@@ -4,6 +4,8 @@ _Update_: After re-reading the [Follow node.js conventions for callbacks · Issu
 
 This indeed could make the API cleaner, but could run into the issue of having all the returned data in memory when using `collect`. 
 
+- - - - -
+
 ## Connection handling ##
 
 After looking around at what other drivers and doing and also trying to build an example application myself, I cannot stress enough how right the people in the thread [Follow node.js conventions for callbacks · Issue #221](https://github.com/rethinkdb/rethinkdb/issues/221) are.
