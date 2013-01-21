@@ -10,6 +10,7 @@
 
 ## ORM layers ##
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
+* Python ORM -- [[https://github.com/dparlevliet/rwrapper]]
 
 ## Administration ##
 * Managing RethinkDB ports with iptables -- [[https://gist.github.com/4233177]]
