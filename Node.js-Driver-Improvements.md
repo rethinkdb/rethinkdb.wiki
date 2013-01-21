@@ -1,5 +1,9 @@
 # Node.js Driver Improvements #
 
+_Update_: After re-reading the [Follow node.js conventions for callbacks · Issue #221](https://github.com/rethinkdb/rethinkdb/issues/221) thread, I've learned that there are different approaches suggested by Node.js people. There is a part that argues against my proposal below. Basically the suggestion is to use `run(callback)` and `run().collect(callback)` for 2 different scenarios: 1) returning a single result/error; 2) returning multiple results. 
+
+This indeed could make the API cleaner, but could run into the issue of having all the returned data in memory when using `collect`. 
+
 ## Connection handling ##
 
 After looking around at what other drivers and doing and also trying to build an example application myself, I cannot stress enough how right the people in the thread [Follow node.js conventions for callbacks · Issue #221](https://github.com/rethinkdb/rethinkdb/issues/221) are.
