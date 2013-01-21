@@ -34,6 +34,12 @@ _Note_: Issue [Error handling for Node.js · Issue #140](https://github.com/reth
 
 I cannot find any good reason why `connection.close()` would throw an exception. Even if the connection is not alive, the `close` function could still work.
 
+- - - - -
+
+_Update_: I like how [node-mysql](https://github.com/felixge/node-mysql) is handling server disconnects: [here](https://github.com/felixge/node-mysql#server-disconnects)
+
+- - - - -
+
 ## Exceptions ##
 
 The driver should use specific exceptions. Off the top of my head I can think of at least 4 different ones:
