@@ -80,7 +80,8 @@ Top
       Selection
         Table
   Database
-  Func
+  Function
+Error
 ```
 Selections are implicit, i.e. the type system is not responsible for enforcing that updates etc. are applied to sequences or objects that come directly from a table. The runtime will throw an error if it is not possible to determine the source table for an update.
 
