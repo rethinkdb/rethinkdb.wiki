@@ -14,7 +14,7 @@
 
 ## Administration ##
 * Managing RethinkDB ports with iptables -- [[https://gist.github.com/4233177]]
-* Alternative to the Data Explorer -- [[http://chrismccord.github.com/labrador/]] (Labrador) 
+* An alternative to the Data Explorer -- [[http://chrismccord.github.com/labrador/]] (Labrador) 
 
 ## Portability ##
 * RethinkDB on OS X with vagrant -- [[https://github.com/RyanAmos/rethinkdb-vagrant]]
