@@ -100,6 +100,8 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
 * Avoid bad abbreviations in identifiers, but good abbreviations are okay.
 
+  > The goal of abbreviating is to make code *more* readable, it's not to save on typing.
+
   > `num_chars` is good, but `nchars` is bad.
 
   > `element_count` is good, and `element_cnt` is bad.
@@ -126,7 +128,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
 * Boost Serialization
 
-  > It's slow to compile, overcomplicated, and unhackable.
+  > It's slow to compile, overcomplicated, and unhackable.  Use the stuff in `containers/archive` instead.
 
 * Things with C++11 replacements.
 
