@@ -106,6 +106,8 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
   > Don't abbreviate things by removing vowels.
 
+  > Don't be afraid of this rule.  Feel free to invent new "standard" abbreviations, especially for things used a lot (like cow for copy-on-write, ser for serializer, lba for whatever LBA stands for).  For local variables, the rules might be more relaxed -- you might use dc for datacenter, but hopefully not in a context where disk controllers are being used.  Avoid using abbreviations that a first-time reader would not easily understand.  A good sign that an abbreviation is bad is if somebody complains about it.
+
   > See also http://steve-yegge.blogspot.com/2008/09/programmings-dirtiest-little-secret.html
 
 * Run the style checker (in `scripts/check_style.sh`) on your code.
