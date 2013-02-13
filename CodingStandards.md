@@ -19,7 +19,7 @@ This document describes *some* coding practices.  Some others are covered by the
 
   > Use `good_t<T, U>`, not `bad_t<T,U>`.  Make sure to use `DEBUG_ONLY(arg, )`, not `DEBUG_ONLY(arg,)`, if only to satisfy `scripts/check_style.sh`.
 
-* Use full paths in `#include` lines, e.g. `#include "btree/node.hpp", not `#include "node.hpp"`.
+* Use full paths in `#include` lines, e.g. `#include "btree/node.hpp"`, not `#include "node.hpp"`.
 
   > This is more readable, decreases the chance of accidentally including the wrong file, and `scripts/process_headers.pl` relies on full paths.
 
