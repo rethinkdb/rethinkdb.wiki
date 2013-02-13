@@ -71,3 +71,61 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
   ```
 
   > This refers to functions that *overwrite* the output parameter, not `memcpy`-like functions that copy to an array, or other functions that modify an existing value (possibly by appending data, which could be regarded as a form of output, but that's not what an output parameter is).
+
+* Many classes should be non-copyable.  Put a `DISABLE_COPYING` directive inside.
+
+  > Copying is expensive, and copying is easy to do by accident.  Also, this makes the intended use of the class more clear.
+
+* Don't use non-const references except in some return values.  Don't make member variables be references.
+
+  > Non-const references and member variable references cause mistakes to happen.
+
+* Remember to pass vectors, shared pointers, and other such things by const reference, not by value.
+
+  > Copying all three of these things is expensive.
+
+* Make single-argument constructors be `explicit`.
+
+* Make compilation fast.
+
+  > Try to avoid putting implementations into header files unless performance demands require it.
+  > Try to avoid including boost headers in header files.
+  > Sometimes even use a pointer instead of a flat member, so that you don't have to include the parent header file.
+
+* Use effortful spelling, punctuation, and grammar in your comments. Put spaces between comment text and the C++ comment markers.
+
+  > This makes them more readable.
+
+  > Don't bloviate verbiage. See also http://www.amazon.com/Style-Clarity-Chicago-Writing-Publishing/dp/0226899152
+
+* Avoid bad abbreviations in identifiers, but good abbreviations are okay.
+
+  > `num_chars` is good, but `nchars` is bad.
+
+  > `element_count` is good, and `element_cnt` is bad.
+
+  > Don't abbreviate things by removing vowels.
+
+  > See also http://steve-yegge.blogspot.com/2008/09/programmings-dirtiest-little-secret.html
+
+* Run the style checker (in `scripts/check_style.sh`) on your code.
+
+  > Sometimes, it even catches bugs!
+
+## Bad Boost Libraries
+
+* Boost Spirit
+
+  > It's a horrible, horrible library.
+
+* `boost::lexical_cast`
+
+  > The behavior of `boost::lexical_cast<T>(const U&)` for particular values of `T` and `U` is effectively an urban legend. Use a less metaphorical function such as (in replacement of `lexical_cast<int>`) `strtou64_strict`.
+
+* Boost Serialization
+
+  > It's slow to compile, overcomplicated, and unhackable.
+
+* Things with C++11 replacements.
+
+  > Use `std::function` in place of `boost::function`, and so on, in new code.
