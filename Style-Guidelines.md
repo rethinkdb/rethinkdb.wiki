@@ -135,3 +135,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 * Things with C++11 replacements.
 
   > Use `std::function` in place of `boost::function`, and so on, in new code.
+
+# Further Reading
+
+The [Google C++ Style Guide](http://google-styleguide.googlecode.com/svn/trunk/cppguide.xml) is not our style guide, but it is very educational.
