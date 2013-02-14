@@ -3,7 +3,7 @@ This document describes *some* coding style guidelines.  Some others are covered
 # The Basics
 
 * Write your code the same way other code is written.
-* Avoid the use of bad boost libraries.  Non-bad boost libraries are fine.
+* Make choices that lower the probability of mistakes.
 
 # Explicit Suggestions
 
