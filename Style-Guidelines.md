@@ -104,7 +104,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
   > The goal of abbreviating is to make code *more* readable, it's not to save on typing.
 
-  > `num_chars` is good, but `nchars` is bad.
+  > `num_chars` is good, but `nchars` is bad.  (Or is it?)
 
   > `element_count` is good, and `element_cnt` is bad.
 
