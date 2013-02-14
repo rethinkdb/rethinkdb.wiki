@@ -25,6 +25,8 @@ This document describes *some* coding style guidelines.  Some others are covered
 
 * Includes should be in a standard order: the corresponding header file (if this is a cc file), system C headers, system C++ headers, the boost headers, and local include files, ideally in alphabetic order, with space between sections.  If there are boost headers, the boost headers must have the local header file `"errors.hpp"` included before them, to make boost assertions go through our error system.
 
+Putting the corresponding header file first ensures that it includes all of *its* dependencies.
+
   An example, from the imaginary file `foo/bar.cc`:
 
   ```
