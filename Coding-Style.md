@@ -1,4 +1,4 @@
-This document describes *some* coding practices.  Some others are covered by the first basic rule, and they haven't been broken yet, so nobody's bothered putting them here.
+This document describes *some* coding style guidelines.  Some others are covered by the first basic rule, and they haven't been broken yet, so nobody's bothered putting them here.
 
 # The Basics
 
