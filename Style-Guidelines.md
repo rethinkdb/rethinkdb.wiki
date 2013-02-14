@@ -138,4 +138,4 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
 # Further Reading
 
-The [Google C++ Style Guide](http://google-styleguide.googlecode.com/svn/trunk/cppguide.xml) is not our style guide, but it is very educational.
+The [Google C++ Style Guide](http://google-styleguide.googlecode.com/svn/trunk/cppguide.xml) is not our style guide, but it is very educational.  It includes some "unwritten" parts of our style guidelines, i.e. things in Sam's head.  (One example: don't use `alloca`.)
