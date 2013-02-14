@@ -118,7 +118,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
   > Sometimes, it even catches bugs!
 
-## Bad Boost Libraries
+# Bad Boost Libraries
 
 * Boost Spirit
 
