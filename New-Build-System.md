@@ -83,7 +83,7 @@ Shared build configurations, called ways, are stored in `mk/way`. The `WAY` vari
 
 ```
 make WAY=osx
-``` 
+```
 
 ## Useful features
 
@@ -118,12 +118,12 @@ The new Makefile uses the non-recursive make idiom and is located at the root of
 
 Although the makefiles are separate, they all share the same namespace. Variables should have unique, descriptive names.
 
-All filenames should start with $(TOP), which is the path to the root of the source tree.
+All filenames should start with `$(TOP)`, which is the path to the root of the source tree.
 
-The new $P macro replaces the old VERBOSE/QUIET pattern and makes rules cleaner and displays the fraction of targets already built. All recipes should include a $P to get nice, unverbose builds.
+The new $P macro replaces the old VERBOSE/QUIET pattern and makes rules cleaner. All recipes should include a $P .
 
 ```
-foo: bar
+%.foo: %.bar
     $P QUUX "$@ -> $<"
     quux $< -o $@
 ```
