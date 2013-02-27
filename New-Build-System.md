@@ -69,12 +69,12 @@ Usage: ./configure [arguments]
 
 ## Customizing the build
 
-All variables that can be used to customize the build are listed and documented in `mk/way/default.mk`.
+All variables that can be used to customize the build are listed and documented in [mk/way/default.mk](https://github.com/rethinkdb/rethinkdb/blob/atnnn/newmake/mk/way/default.mk).
 
-These variables can be changed on the command line:
+These variables can be changed on the command line. For example:
 
 ```
-make DEBUG=1
+$ make DEBUG=1
 ```
 
 Build settings local to the repository can be stored in the `custom.mk` file at the root of the repository.
@@ -82,7 +82,7 @@ Build settings local to the repository can be stored in the `custom.mk` file at 
 Shared build configurations, called ways, are stored in `mk/way`. The `WAY` variable determines which way to use. For example, the `osx` way builds a portable, static osx package.
 
 ```
-make WAY=osx
+$ make WAY=osx
 ```
 
 ## Useful features
