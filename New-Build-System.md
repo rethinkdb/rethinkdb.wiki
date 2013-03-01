@@ -145,3 +145,11 @@ Some of the variables available when writing recipes are:
 The configure file creates a variable for each binary and library it finds. For example:
 
 * `PROTOC` - The protoc binary
+* ...
+
+Some paths are defined in `mk/paths.mk`
+
+* `EXTERNAL_DIR` - $(TOP)/external
+* ...
+
+Build parameters set by the developer in `custom.mk` or on the command line are documented in `mk/default.mk` 
