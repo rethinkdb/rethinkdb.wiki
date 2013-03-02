@@ -1,8 +1,6 @@
 ## Rewrite
 
-The current Makefile used to build rethinkdb is very long, complicated and includes a lot of extra functionality than just building the rethinkdb executable. The goal of this rewrite is to make it easier to use, understand and modify.
-
-The new build system is in the branch atnnn/newmake
+The old Makefile used to build rethinkdb was very long, complicated and included a lot of extra functionality than just building the rethinkdb executable. The goal of the new build system is to be easier to use, understand and modify.
 
 ## Split
 
@@ -63,8 +61,8 @@ Usage: ./configure [arguments]
                             tcmalloc     Build with tcmalloc. (Default: enabled)
   --enable-<option>
   --disable-<option>      Enable or disable a build option
-                            drivers      Build the client drivers (default: true)
-                            precompiled  Use precompiled web assets located in precompiled/web (default: false)
+                            drivers          Build the client drivers (default: true)
+                            precompiled-web  Use precompiled web assets located in precompiled/web (default: false)
 ```
 
 ## Customizing the build
