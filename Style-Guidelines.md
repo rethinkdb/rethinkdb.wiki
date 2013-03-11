@@ -88,6 +88,10 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
 * Make single-argument constructors be `explicit`.
 
+* Use NULL, not 0.
+
+  > C++11's `nullptr` isn't supported by gcc 4.4.
+
 * Make compilation fast.
 
   > Try to avoid putting implementations into header files unless performance demands require it.
