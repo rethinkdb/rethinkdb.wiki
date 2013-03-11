@@ -76,7 +76,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
 * Many classes should be non-copyable.  Put a `DISABLE_COPYING` directive inside.
 
-  > Copying is expensive, and copying is easy to do by accident.  Also, this makes the intended use of the class more clear.
+  > Any time copying would be a bug, this is a good idea.
 
 * Don't use non-const references except in some return values.  Don't make member variables be references.
 
