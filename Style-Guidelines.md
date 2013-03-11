@@ -94,7 +94,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
   > Try to avoid including boost headers in header files.
   > Sometimes even use a pointer instead of a flat member, so that you don't have to include the parent header file.
 
-* Use effortful spelling, punctuation, and grammar in your comments. Put spaces between comment text and the C++ comment markers.
+* Use effortful spelling, punctuation, and grammar in your comments.
 
   > This makes them more readable.
 
