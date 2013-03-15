@@ -38,7 +38,7 @@ You can use the handy [data migration script](https://github.com/rethinkdb/rethi
 
 ## Change log description
 
-RethinkDB and the RQL language are still in their adolescence but are growing up quickly! We've heard lots of feeback from our courageous early adopters and have made lots of improvements to the query language. In order to ensure a consistent, clean, and efficient API this has meant in places breaking backwards compatibility with 1.3. Many queries will continue to work without modification and for those that do we hope you'll appreciate the simpler and more elegant code that should be the result.
+RethinkDB and the ReQL language are still in their adolescence but are growing up quickly! We've heard lots of feeback from our courageous early adopters and have made lots of improvements to the query language. In order to ensure a consistent, clean, and efficient API this has meant in places breaking backwards compatibility with 1.3. Many queries will continue to work without modification and for those that do we hope you'll appreciate the simpler and more elegant code that should be the result.
 
 The biggest changes to the query language involve variable bindings. No one was ever very happy with the ugly and error prone `let` / `let_var` system. Fortunately we had an elegant solution sitting right under our noses the whole time: leveraging our existing pattern of lambda function argument binding. The new `do` operation, which can be though of as map for single values, can be used to replace all those old `let` calls. This is probably best shown in an example:
 
