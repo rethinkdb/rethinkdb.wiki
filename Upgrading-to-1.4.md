@@ -1,5 +1,4 @@
 # Driver changes
-
 * RethinkDB's data model is no longer explicitly tied to JSON (though it continues to support all JSON types).
 * There is no longer an r shortcut object in the Python module. The preferred way to load the driver is now import rethinkdb as r.
 * Constructing a connection no longer sets a global implicit connection variable. It must be explicitly passed to run.
