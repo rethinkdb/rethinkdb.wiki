@@ -4,7 +4,8 @@ Welcome to the RethinkDB wiki!
 * [[http://www.rethinkdb.com/]] -- homepage
 * [[Community contributions]] -- integration with web frameworks, community client drivers, portability and administration scripts, etc.
 * [[Cloud]] -- information on running RethinkDB in the cloud
-* [[Upgrading from 1.3 to 1.4]]
+* [RethinkDB migration script](https://github.com/rethinkdb/rethinkdb/tree/ql-refactor/scripts/migration) for upgrading to new versions
+* [[ReQL changes in RethinkDB 1.4]]
 
 ## Development ##
 * [[1.4-release]] -- progress for upcoming release
