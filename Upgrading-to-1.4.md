@@ -1,3 +1,5 @@
+## Migrating data from previous versions of RethinkDB
+Due to improvements in the data format, you will need to migrate your existing RethinkDB data files to the new version before using RethinkDB 1.4 with the [data migration script](https://github.com/rethinkdb/rethinkdb/tree/ql-refactor/scripts/migration).
 ## Driver changes
 * RethinkDB's data model is no longer explicitly tied to JSON (though it continues to support all JSON types).
 * There is no longer an `r` shortcut object in the Python module. The preferred way to load the driver is now `import rethinkdb as r`.
