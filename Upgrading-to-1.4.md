@@ -1,3 +1,4 @@
+# Test
 # Driver changes
 * RethinkDB's data model is no longer explicitly tied to JSON (though it continues to support all JSON types).
 * There is no longer an r shortcut object in the Python module. The preferred way to load the driver is now import rethinkdb as r.
@@ -10,7 +11,7 @@
 * A single each (asynchronous) call
 * Conversion to a native array through toArray (asynchronous)
 
-# RQL changes
+# ReQL changes
 
 * The do (funcall) command has been added.
 * let and let_var have been dropped in favor of binding vars through do.
