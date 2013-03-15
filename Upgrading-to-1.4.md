@@ -1,4 +1,4 @@
-## Migrating data from previous versions of RethinkDB
+## Migrating data from previous versions
 Due to improvements in the data format, you will need to migrate your existing RethinkDB data files before upgrading to RethinkDB 1.4.
 
 You can use the handy [data migration script](https://github.com/rethinkdb/rethinkdb/tree/ql-refactor/scripts/migration) to easily migrate your cluster to the new version.
