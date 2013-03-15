@@ -37,7 +37,7 @@ RethinkDB and the RQL language are still in their adolescence but are growing up
 
 The biggest changes to the query language involve variable bindings. No one was ever very happy with the ugly and error prone `let` / `let_var` system. Fortunately we had an elegant solution sitting right under our noses the whole time: leveraging our existing pattern of lambda function argument binding. The new `do` operation, which can be though of as map for single values, can be used to replace all those old `let` calls. This is probably best shown in an example:
 
-```
+```javascript
 # In 1.3
 r.let({'sum': (r.expr(1) + 2)}, r.let_var('sum') * r.let_var('sum')) => 9
 # In 1.4
@@ -46,7 +46,7 @@ r.let({'sum': (r.expr(1) + 2)}, r.let_var('sum') * r.let_var('sum')) => 9
 
 This also affects the way that the existing `js` command works. In 1.3 all bound `let` variables were accessible as global variables within your JavaScript snippets. In addition to forcing the use of the ugly `let` command this also required a complex implementation we found to be inefficient and error prone. Once again, the solution was to leverage lambda function syntax. Any JavaScript expression that evaluates to a JavaScript function object can now be used anywhere a ReQL function is accepted, including in the new `do` command.
 
-```
+```javascript
 # in 1.3
 r.table('users').filter(lambda row: r.let({'user_name': row['name']}, r.js("user_name.search(/^[Mm]/);")))
 # in 1.4
