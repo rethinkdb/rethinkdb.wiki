@@ -1,5 +1,4 @@
-__Work in progress__
-
+_Work in progress_
 # Introduction
 The Data Explorer is a tool in RethinkDB's web interface.
 
