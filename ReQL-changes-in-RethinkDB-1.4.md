@@ -1,8 +1,8 @@
 ## Driver changes
 * RethinkDB's data model is no longer explicitly tied to JSON (though it continues to support all JSON types).
 * There is no longer an `r` shortcut object in the Python module. The preferred way to load the driver is now `import rethinkdb as r`.
-* Constructing a connection no longer sets a global implicit connection variable. It must be explicitly passed to `run`.
 * Connections no longer support `run`. You must call `run` on the query, passing the connection.
+* Constructing a connection no longer sets a global implicit connection variable. It must be explicitly passed to `run`.
 * The Python `BatchedIterator` object is now called `Cursor` and only supports basic Python iteration.
 * The JavaScript driver has adopted the node callback convention whereby any error is passed as the first argument followed by the successful result.
 * Streaming results in the JavaScript driver are now accessed through a cursor object passed to the query's callback. This cursor object supports three methods of iteration.
@@ -12,15 +12,17 @@
 
 ## ReQL changes
 
-* The `do` (funcall) command has been added.
+* The `do` (funcall) command has been added (see below for more details).
 * `let` and `let_var` have been dropped in favor of binding vars through `do`.
-* Many commands that once operated either on streams or objects have now been combined single polymorphic functions.
+* Many commands that once operated either on streams or objects have now been combined into single polymorphic functions.
    - `pluck`
    - `without`
    - `merge`
    - `update`
    - `replace`
    - `delete`
+
+  Example: you can do `r.db('db').table('t').pluck('id')` and `r.db('db').table('t').get(key).pluck('id')`
 * This has `pick` and `unpick` to be dropped.
 * The `base` term of both `reduce` and `grouped_map_reduce` has been made optional
 * All operations that once took an attribute name to use for a primary key lookup now do not
