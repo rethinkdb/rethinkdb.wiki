@@ -4,8 +4,8 @@ The Data Explorer is a tool in RethinkDB's web interface.
 
 
 # Tips
-Shortcuts;
-- Use Tab to go through the suggestions (or Shift Tab to go in the other way around).
+Shortcuts:
+- Use Tab to go through the suggestions (or Shift+Tab to go in the other way around).
 - Hit Esc to hide the suggestions.
 - Hit Tab to bring back the suggestions if you previsously hide them.
 - Execute a query: Ctrl+Enter or Shift+Enter.
