@@ -3,6 +3,7 @@
 * There is no longer an `r` shortcut object in the Python module. The preferred way to load the driver is now `import rethinkdb as r`.
 * Connections no longer support `run`. You must call `run` on the query, passing the connection.
 * Constructing a connection no longer sets a global implicit connection variable. It must be explicitly passed to `run`.
+* If you really don't want to pass a connection to `run` (such as in a repl), you can call `.repl()` on a connection, which will set up the global state. E.g. `conn = r.connect(...).repl(); query.run()`
 * The Python `BatchedIterator` object is now called `Cursor` and only supports basic Python iteration.
 * The JavaScript driver has adopted the node callback convention whereby any error is passed as the first argument followed by the successful result.
 * Streaming results in the JavaScript driver are now accessed through a cursor object passed to the query's callback. This cursor object supports three methods of iteration.
