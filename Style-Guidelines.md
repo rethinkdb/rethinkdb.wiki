@@ -92,6 +92,10 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
   > C++11's `nullptr` isn't supported by gcc 4.4.
 
+* Explicitly compare pointers and integers to `NULL` or zero, instead of using boolean operators or conversions.
+
+  > `if (p != NULL)` is better than `if (p)`.  `if (p == NULL)` is better than `if (!p)`.  `n == 0` is better than `!n`.  `b == true` is redundant when `b` is boolean and `b == false` should be `!b`.
+
 * Make compilation fast.
 
   > Try to avoid putting implementations into header files unless performance demands require it.
