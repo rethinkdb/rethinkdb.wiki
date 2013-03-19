@@ -12,3 +12,6 @@ Welcome to the RethinkDB wiki!
 * New protobuf client API spec
   * spec - [[protobuf_rfc_raw_spec]]
   * discussion - [[protobuf_rfc]]
+
+## Contributing ##
+* [[Style guidelines]]
