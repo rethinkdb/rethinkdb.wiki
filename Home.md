@@ -8,10 +8,8 @@ Welcome to the RethinkDB wiki!
 * [[ReQL changes in RethinkDB 1.4]]
 
 ## Development ##
-* [[1.4-release]] -- progress for upcoming release
-* New protobuf client API spec
-  * spec - [[protobuf_rfc_raw_spec]]
-  * discussion - [[protobuf_rfc]]
+* Next release: 1.5
+* [Driver spec](https://github.com/rethinkdb/rethinkdb/blob/next/src/rdb_protocol/ql2.proto)
 
 ## Contributing ##
 * [[Style guidelines]]
