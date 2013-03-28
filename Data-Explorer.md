@@ -4,6 +4,10 @@ The Data Explorer is a tool in RethinkDB's web interface.
 
 
 # Tips
+If you write a closing quote/parenthesis and the next character is a closing quote/parenthesis, your cursor will just move to the right.
+
+You can auto complete databases and tables names by hitting TAB when you are inside `.db()`, `.dbDrop()`, `.table()`, `.tableDrop()`.
+
 Shortcuts:
 - Use Tab to go through the suggestions (or Shift+Tab to go in the other way around).
 - Hit Esc to hide the suggestions.
@@ -19,3 +23,5 @@ These browsers have been tested and know to work with the Data Explorer:
 - Safari 6.02 or higher
 - Opera 1.62 or higher
 
+The data explorer doesn't handle well long lines (like 50k characters).
+If you want to import a lot of data, try to make sure that your json string contains new lines
