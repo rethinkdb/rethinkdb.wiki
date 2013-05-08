@@ -9,6 +9,7 @@
 * Go client -- [[https://github.com/christopherhesse/rethinkgo]]
 * C# / .NET client -- [[https://github.com/mfenniak/rethinkdb-net]]
 * PHP -- [[http://danielmewes.github.io/php-rql/]]
+* Erlang -- [[http://github.com/taybin/lethink]]
 
 ## ORM layers ##
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
