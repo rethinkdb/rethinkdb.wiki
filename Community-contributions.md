@@ -10,6 +10,7 @@
 * C# / .NET client -- [[https://github.com/mfenniak/rethinkdb-net]]
 * PHP -- [[http://danielmewes.github.io/php-rql/]]
 * Erlang -- [[http://github.com/taybin/lethink]]
+* Node.js -- [[https://github.com/fuwaneko/node-rethink]] (faster implementation with native libprotobuf)
 
 ## ORM layers ##
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
