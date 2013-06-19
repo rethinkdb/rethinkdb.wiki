@@ -11,6 +11,7 @@
 * PHP -- [[http://danielmewes.github.io/php-rql/]]
 * Erlang -- [[http://github.com/taybin/lethink]]
 * Node.js -- [[https://github.com/fuwaneko/node-rethink]] (faster implementation with native libprotobuf)
+* Java -- [[https://github.com/dkhenry/rethinkjava]]
 
 ## ORM layers ##
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
