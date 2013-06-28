@@ -13,6 +13,7 @@
 * Elixir -- [[http://github.com/taybin/lexthink]]
 * Node.js -- [[https://github.com/fuwaneko/node-rethink]] (faster implementation with native libprotobuf)
 * Java -- [[https://github.com/dkhenry/rethinkjava]]
+* Scala -- [[https://github.com/kclay/rethink-scala]]
 
 ## ORM layers ##
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
