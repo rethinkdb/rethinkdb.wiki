@@ -16,10 +16,10 @@
 * Scala -- [[https://github.com/kclay/rethink-scala]]
 
 ## ORM layers ##
+* JavaScript ORM -- Thinky -- [[https://github.com/neumino/thinky]]
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
 * Python ORM -- [[https://github.com/dparlevliet/rwrapper]]
 * JugglingDB adapter -- [[https://github.com/fuwaneko/jugglingdb-rethink]]
-* JavaScript ORM -- Thinky -- [[https://github.com/neumino/thinky]]
 
 ## Administration ##
 * Managing RethinkDB ports with iptables -- [[https://gist.github.com/4233177]]
