@@ -14,6 +14,7 @@
 * Node.js -- [[https://github.com/fuwaneko/node-rethink]] (faster implementation with native libprotobuf)
 * Java -- [[https://github.com/dkhenry/rethinkjava]]
 * Scala -- [[https://github.com/kclay/rethink-scala]]
+* Scala -- [[https://github.com/esycat/rql-scala]] (another Scala implementation)
 
 ## ORM layers ##
 * JavaScript ORM -- Thinky -- [[https://github.com/neumino/thinky]]
