@@ -11,6 +11,7 @@
 * PHP -- [[http://danielmewes.github.io/php-rql/]]
 * Erlang -- [[http://github.com/taybin/lethink]]
 * Elixir -- [[http://github.com/taybin/lexthink]]
+* Elixir -- [[https://github.com/azukiapp/elixir-rethinkdb]]
 * Node.js -- [[https://github.com/fuwaneko/node-rethink]] (faster implementation with native libprotobuf)
 * Java -- [[https://github.com/dkhenry/rethinkjava]]
 * Scala
@@ -22,6 +23,7 @@
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
 * Python ORM -- [[https://github.com/dparlevliet/rwrapper]]
 * JugglingDB adapter -- [[https://github.com/fuwaneko/jugglingdb-rethink]]
+* Elixir ORM -- [[https://github.com/azukiapp/ecto-rethinkdb]]
 
 ## Administration ##
 * Managing RethinkDB ports with iptables -- [[https://gist.github.com/4233177]]
