@@ -19,10 +19,6 @@ This document describes *some* coding style guidelines.  Some others are covered
 
   > Use `good_t<T, U>`, not `bad_t<T,U>`.  Make sure to use `DEBUG_ONLY(arg, )`, not `DEBUG_ONLY(arg,)`, if only to satisfy `scripts/check_style.sh`.
 
-* Put a space between type names and reference ampersands, unless all the nearby code does otherwise.
-
-  > Use `foo_t &` except maybe where all nearby code uses `foo_t&` -- or feel free to fix the nearby code.  Use `foo_t &&`, not `foo_t&&`.
-
 * Use full paths in `#include` lines, e.g. `#include "btree/node.hpp"`, not `#include "node.hpp"`.
 
   > This is more readable, decreases the chance of accidentally including the wrong file, and `scripts/process_headers.pl` relies on full paths.
