@@ -134,7 +134,7 @@ bool make_foo(uint32_t quux, uint32_t baz, foo_t *foo_out);
 
 * `boost::lexical_cast`
 
-  > The behavior of `boost::lexical_cast<T>(const U&)` for particular values of `T` and `U` is effectively an urban legend. Use a less metaphorical function such as (in replacement of `lexical_cast<int>`) `strtou64_strict`.
+  > The behavior of `boost::lexical_cast<T>(const U &)` for particular values of `T` and `U` is effectively an urban legend. Use a less metaphorical function such as (in replacement of `lexical_cast<int>`) `strtou64_strict`.
 
 * Boost Serialization
 
