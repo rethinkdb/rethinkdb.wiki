@@ -2,6 +2,7 @@
 * RethinkDB + Backbone -- [[https://github.com/paulmars/rethinkdb-backbone]]
 * Pagination on Django with RethinkDB -- [[https://github.com/dparlevliet/django-rethinkdb-pagination]]
 * RethinkDB + node.js chat app -- [[https://github.com/eiriksm/chat-test-2k]]
+* RethinkDB + Flask -- [[http://www.realpython.com/blog/python/rethink-flask-a-simple-todo-list-powered-by-flask-and-rethinkdb/]]
 
 ## Client drivers ##
 * Haskell client -- [[http://hackage.haskell.org/package/rethinkdb]]
