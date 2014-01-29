@@ -23,7 +23,7 @@
 
 ## ORM layers ##
 * JavaScript ORM -- Thinky -- [[https://github.com/neumino/thinky]]
-* JavaScript ORM -- Reheat -- [reheat.codetrain.io](http://reheat.codetrain.io)
+* JavaScript ORM -- Reheat -- [[http://reheat.codetrain.io]]
 * Ruby ORM -- [[https://github.com/nviennot/nobrainer]]
 * Python ORM -- [[https://github.com/dparlevliet/rwrapper]]
 * JugglingDB adapter -- [[https://github.com/fuwaneko/jugglingdb-rethink]]
