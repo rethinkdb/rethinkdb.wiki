@@ -38,3 +38,6 @@
 ## Portability ##
 * RethinkDB on OS X with vagrant -- [[https://github.com/RyanAmos/rethinkdb-vagrant]]
 * RethinkDB on Debian Wheezy -- [[https://gist.github.com/4233098]]
+
+## Query tools ##
+* recli, a CLI query tool and REPL -- [[https://github.com/stiang/recli]]
