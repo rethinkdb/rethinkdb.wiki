@@ -153,7 +153,7 @@ We have everything prepared for the communitcation. Let's see what we did so far
 
 This sounds amazing, we are almost done. What we need to do is to get rid of the loose ends.
 
-First of all, on the download server, the `raw` repo contains a file called [latest_version.txt](https://download2.rethinkdb.com/#browse/browse:raw:latest_version.txt). This file is checked by the RethinkDB instances to decide if they need to show an update message or not. Update this file to contain the latest version number. To do this you will probably need to remove and upload the file with the new content, since we are not allowing content overrid on the download server for security reasons.
+First of all, on the download server, the `raw` repo contains a file called [latest_version.txt](https://download.rethinkdb.com/#browse/browse:raw:latest_version.txt). This file is checked by the RethinkDB instances to decide if they need to show an update message or not. Update this file to contain the latest version number. To do this you will probably need to remove and upload the file with the new content, since we are not allowing content override on the download server for security reasons.
 
 Secondly, you will need to merge those PRs which are put on hold until this point. By these PRs I mean the `www` repo's version bump PR, documentation update PR(s) and so on. When this is done we are basically done, and we just need to "promote" the new release.
 
