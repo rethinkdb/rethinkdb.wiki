@@ -6,6 +6,12 @@ The release process includes several steps and some of the steps may depend on o
 
 It is a good practice to organize a "release party", where you collect one maintainer from every affected team to help your work. In case you know all the drivers' release process and you have access to the necessary secret keys or even you are just pushing out a bug fix in the DB you'll probably not need to organize anything.
 
+## Pre-Prerequisites
+
+1. The web UI's update checker will need its version updated.  Regenerate the web assets with the proper tag for the to-be-released version.  You will generally want to do this before tagging the git repo.  The PVERSION option lets you override automatic version generation based on the git tag.  If your new version is 1.10.15, run this and commit the change:
+
+    make generate PVERSION=1.10.15
+
 ## Prerequisites
 
 To start the release process you will need to make sure all the requirements below are satisfied.
@@ -21,17 +27,11 @@ To start the release process you will need to make sure all the requirements bel
 
 ### [Step 1] Housekeeping
 
-First of all, you need to make sure that the milestone/project belonging to the release does not contain any other issues we would need to resolve. In case any issue is opened in the milestone/project, please get in touch with someone who is responsible for that issue.
+1. Make sure that the milestone/project belonging to the release does not contain any open issues.  Either fix them, or move them to a future milestone.
 
-When everything seems fine and no opened issue remained, you need to check if the documentation is updated where it's needed. This step means to - at least - have the documentation ready for update (merge) before releasing. Please - if possible - do **NOT** merge those documentation changes yet which contains breaking changes regarding the api. We wouldn't like to confuse those who are checking the new documentation belonging to the current release with an older DB version. You will need to release these docs in a later step.
+2. Check if the documentation is updated where it's needed. This step means to - at least - have the documentation ready for update (merge) before releasing. Do **NOT** merge documentation for API changes to the docs repo's `master` branch until the release happens.  (The website would be updated too early.)  You could use a staging branch to accumulate such changes.
 
-Also, in case the install instructions (required packages, building from source, etc) changed, you need to make sure that these changes has the corresponding PR waiting for merge in the [docs](https://github.com/rethinkdb/docs) and/or [www](https://github.com/rethinkdb/www) repos.
-
-So to summarize:
-
-* No opened issues in the related milestone/project
-* Update documentations
-* Update install instructions
+3. Check that install instructions (required packages, building from source, etc.), not just API docs, are ready for update, if needed.
 
 ### Uploading the new package
 
@@ -153,7 +153,7 @@ We have everything prepared for the communitcation. Let's see what we did so far
 
 This sounds amazing, we are almost done. What we need to do is to get rid of the loose ends.
 
-First of all, on the download server, the `raw` repo contains a file called [latest_version.txt](https://download.rethinkdb.com/#browse/browse:raw:latest_version.txt). This file is checked by the RethinkDB instances to decide if they need to show an update message or not. Update this file to contain the latest version number. To do this you will probably need to remove and upload the file with the new content, since we are not allowing content override on the download server for security reasons.
+First of all, on the download server, the `raw` repo contains a file called [latest_version.txt](https://download.rethinkdb.com/#browse/browse:raw:latest_version.txt). This file is checked by the RethinkDB web UI to decide if it needs to show an update message or not. Update this file to contain the latest version number.  (Note:  For 2.4.1, the file has been rolled back to 2.4.0.  This is because 2.4.1's update checker uses the web assets that were generated for 2.4.0.) 
 
 Secondly, you will need to merge those PRs which are put on hold until this point. By these PRs I mean the `www` repo's version bump PR, documentation update PR(s) and so on. When this is done we are basically done, and we just need to "promote" the new release.
 
