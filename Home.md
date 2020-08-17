@@ -8,7 +8,6 @@ Welcome to the RethinkDB wiki!
 * [[ReQL changes in RethinkDB 1.4]]
 
 ## Development ##
-* Next release: 1.5
 * [Driver spec](https://github.com/rethinkdb/rethinkdb/blob/next/src/rdb_protocol/ql2.proto)
 
 ## Contributing ##
