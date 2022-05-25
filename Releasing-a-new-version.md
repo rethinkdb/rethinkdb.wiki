@@ -17,7 +17,7 @@ It is a good practice to organize a "release party", where you collect one maint
 To start the release process you will need to make sure all the requirements below are satisfied.
 
 * You have the signing keys in your keychain
-* You have all the necessary package versions you would like to release
+* You have all the necessary package versions you would like to release -- for s390x packages ask help from @gabor-boros
 * You have upload access on the [download server](https://download.rethinkdb.com)
 * `git` is installed on your machine
 * [optional] [Docker](https://www.docker.com/products/docker-desktop) is installed on your machine
