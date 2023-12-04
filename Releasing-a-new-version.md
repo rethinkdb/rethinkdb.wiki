@@ -8,9 +8,13 @@ It is a good practice to organize a "release party", where you collect one maint
 
 ## Pre-Prerequisites
 
-1. The web UI's update checker will need its version updated.  Regenerate the web assets with the proper tag for the to-be-released version.  You will generally want to do this before tagging the git repo.  The PVERSION option lets you override automatic version generation based on the git tag.  If your new version is 1.10.15, run this and commit the change:
+1. The web UI's update checker will need its version updated.  Regenerate the web assets with the proper tag for the to-be-released version.  You will generally want to do this before tagging the git repo.  The PVERSION option lets you override automatic version generation based on the git tag.  Checkout the branch `old_admin`: https://github.com/rethinkdb/rethinkdb/tree/old_admin and read its instructions.  Currently, from a new checkout or worktree, if your new version is 1.10.15, run
 
-    make generate PVERSION=1.10.15
+    ./configure --fetch all
+    make clean
+    make PVERSION=1.10.15 -j8 generate
+
+Then inspect the generated file, `src/gen/web_assets.cc`, to ensure it has the correct version.  (The build system has issues where the old version might be cached.)  Then copy `src/gen/web_assets.cc` to the proper repo and commit the regenerated file.
 
 ## Prerequisites
 
