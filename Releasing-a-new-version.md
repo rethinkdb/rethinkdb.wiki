@@ -17,7 +17,7 @@ It is a good practice to organize a "release party", where you collect one maint
 
 Then inspect the generated file, `src/gen/web_assets.cc`, to ensure it has the correct version and minimal diff.  (The build system has issues where the old version might be cached.)  Then copy `src/gen/web_assets.cc` to the proper repo and commit the regenerated file.
 
-It must be run from `/rethinkdb` because (unfortunately) some absolute paths get emitted.  See #7136.
+It must be run from `/rethinkdb` because (unfortunately) some absolute paths get emitted.  See https://github.com/rethinkdb/rethinkdb/issues/7136 .
 
 ## Prerequisites
 
