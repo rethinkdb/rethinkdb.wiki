@@ -135,7 +135,7 @@ The apt and yum repos are updated, hence we can create the new Dockerfiles we wa
 
 ### [Step 5] Update Homebrew formula
 
-It is important to keep Homebrew up to date, so now you will be a Homebrew contributor too. Clone the homebrew-core repository, and find the [RethinkDB formula](https://github.com/Homebrew/homebrew-core/blob/master/Formula/rethinkdb.rb). You will see the download url, sha256 hash of the dowloaded content and so on. Please update the formula accordingly to the changes introduced in the DB, but at least the url and sha256 hash. It is your responsibility to take care of the PR until its merged.
+It is important to keep Homebrew up to date, so now you will be a Homebrew contributor too. Clone the homebrew-core repository, and find the [RethinkDB formula](https://github.com/Homebrew/homebrew-core/blob/master/Formula/r/rethinkdb.rb). You will see the download url, sha256 hash of the dowloaded content and so on. Please update the formula accordingly to the changes introduced in the DB, but at least the url and sha256 hash. It is your responsibility to take care of the PR until its merged.
 
 ### [Step 6] Create a new DigitalOcean Marketplace image
 
